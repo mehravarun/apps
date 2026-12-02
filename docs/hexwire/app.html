@@ -1,0 +1,373 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hexwire — Hex Strategy Duel</title>
+<style>
+:root{
+  --bg:#0d0b1a;--bg2:#161230;--ink:#ece8ff;--dim:#9a93c4;--faint:#4b4573;
+  --red:#ff4f6d;--red2:#ff9a6b;--blue:#2fd3ff;--blue2:#6b8bff;--cell:#1e1940;--cellhi:#2a2358;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--sans)}
+body{
+  background:
+    radial-gradient(1200px 600px at 10% -10%,#2b1240 0%,transparent 60%),
+    radial-gradient(900px 600px at 110% 110%,#0b2a40 0%,transparent 60%),var(--bg);
+  display:flex;flex-direction:column;min-height:100%;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  overflow-x:hidden;
+}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:14px 16px 6px;flex-wrap:wrap}
+.brand{display:flex;align-items:baseline;gap:10px}
+.brand h1{margin:0;font-size:26px;letter-spacing:.14em;font-weight:800;
+  background:linear-gradient(90deg,var(--red),var(--red2) 40%,var(--blue2) 60%,var(--blue));
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.brand span{font-family:var(--mono);font-size:11px;color:var(--dim);letter-spacing:.12em;text-transform:uppercase}
+.score{font-family:var(--mono);font-size:12px;color:var(--dim);display:flex;gap:12px}
+.score b{color:var(--ink)}
+main{flex:1;display:flex;gap:14px;padding:4px 16px 16px;min-height:0}
+#stage{flex:1;position:relative;min-height:300px;display:flex;flex-direction:column}
+#status{display:flex;align-items:center;gap:10px;font-size:15px;min-height:30px;padding:2px 2px 6px}
+#status .dot{width:14px;height:14px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);flex:none}
+#status .msg{flex:1}
+#evalwrap{height:6px;border-radius:3px;background:var(--blue);overflow:hidden;position:relative;margin:0 2px 6px;opacity:.9}
+#evalbar{height:100%;width:50%;background:linear-gradient(90deg,var(--red),var(--red2));transition:width .5s ease}
+#evallbl{font-family:var(--mono);font-size:10px;color:var(--dim);margin:-2px 2px 4px;display:flex;justify-content:space-between}
+#cv{flex:1;width:100%;min-height:260px;display:block;touch-action:manipulation;cursor:pointer}
+aside{width:250px;flex:none;display:flex;flex-direction:column;gap:12px}
+.card{background:rgba(30,25,64,.55);border:1px solid #2c2660;border-radius:14px;padding:12px}
+.card h3{margin:0 0 8px;font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim);font-weight:600}
+.seg{display:flex;background:#120f28;border-radius:10px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;background:transparent;color:var(--dim);font:600 13px var(--sans);padding:8px 4px;border-radius:8px;cursor:pointer;min-height:36px}
+.seg button.on{background:var(--cellhi);color:var(--ink);box-shadow:inset 0 0 0 1px #4a3f99}
+.seg button.r.on{color:var(--red)} .seg button.b.on{color:var(--blue)}
+.row{display:flex;gap:8px;margin-top:8px}
+.btn{flex:1;border:1px solid #3a3279;background:#1c1740;color:var(--ink);font:600 13px var(--sans);padding:10px 8px;border-radius:10px;cursor:pointer;min-height:40px}
+.btn:hover{background:#251f55}
+.btn.prime{background:linear-gradient(135deg,#4b2a8a,#24407e);border-color:#6a52c9}
+.btn:disabled{opacity:.4;cursor:default}
+.lbl{font-size:11px;color:var(--dim);margin:10px 0 5px}
+.rules{font-size:12.5px;line-height:1.5;color:#bdb7e3}
+.rules b.r{color:var(--red)} .rules b.b{color:var(--blue)}
+@media (max-width:760px){
+  main{flex-direction:column;padding:4px 12px 14px}
+  aside{width:auto;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  aside .card.full{grid-column:1/-1}
+  #cv{min-height:58vw}
+  header{padding:10px 12px 4px}
+  .brand h1{font-size:22px}
+}
+@media (max-width:420px){aside{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><h1>HEXWIRE</h1><span>hex · strategy duel</span></div>
+  <div class="score">You <b id="sW">0</b> · AI <b id="sL">0</b></div>
+</header>
+<main>
+  <section id="stage">
+    <div id="status"><div class="dot" id="sdot"></div><div class="msg" id="smsg">Your move</div></div>
+    <div id="evalwrap"><div id="evalbar"></div></div>
+    <div id="evallbl"><span>RED</span><span id="evaltxt">balance</span><span>BLUE</span></div>
+    <canvas id="cv"></canvas>
+  </section>
+  <aside>
+    <div class="card">
+      <h3>Opponent</h3>
+      <div class="seg" id="modeSeg"><button data-v="ai" class="on">Computer</button><button data-v="pvp">Friend</button></div>
+      <div class="lbl">You play</div>
+      <div class="seg" id="sideSeg"><button data-v="1" class="r on">Red · first</button><button data-v="2" class="b">Blue</button></div>
+      <div class="lbl">Strength</div>
+      <div class="seg" id="lvlSeg"><button data-v="0">Easy</button><button data-v="1" class="on">Medium</button><button data-v="2">Hard</button></div>
+    </div>
+    <div class="card">
+      <h3>Board</h3>
+      <div class="seg" id="sizeSeg"><button data-v="7">7×7</button><button data-v="9" class="on">9×9</button><button data-v="11">11×11</button></div>
+      <div class="row"><button class="btn prime" id="newBtn">New game</button></div>
+      <div class="row"><button class="btn" id="undoBtn">Undo</button><button class="btn" id="hintBtn">Hint</button></div>
+    </div>
+    <div class="card full">
+      <h3>How it works</h3>
+      <div class="rules"><b class="r">Red</b> joins the top and bottom edges. <b class="b">Blue</b> joins left and right. Take turns claiming one hexagon. Someone always wins — a draw is impossible. The computer thinks by playing thousands of random games from every move (Monte Carlo tree search).</div>
+    </div>
+  </aside>
+</main>
+<script>
+"use strict";
+// ---------- Core Hex logic ----------
+function neighbors(n){
+  const N=[];
+  for(let i=0;i<n*n;i++){
+    const r=(i/n)|0,c=i%n,a=[];
+    const d=[[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0]];
+    for(const [dr,dc] of d){const rr=r+dr,cc=c+dc;if(rr>=0&&rr<n&&cc>=0&&cc<n)a.push(rr*n+cc);}
+    N.push(a);
+  }
+  return N;
+}
+// Does player p connect their edges? Red(1): row0->row n-1. Blue(2): col0->col n-1. Returns path or null.
+function findPath(board,n,N,p){
+  const prev=new Int32Array(n*n).fill(-2),q=[];
+  for(let k=0;k<n;k++){const i=p===1?k:k*n;if(board[i]===p){prev[i]=-1;q.push(i);}}
+  for(let h=0;h<q.length;h++){
+    const i=q[h],r=(i/n)|0,c=i%n;
+    if((p===1&&r===n-1)||(p===2&&c===n-1)){const path=[];let j=i;while(j!==-1){path.push(j);j=prev[j];}return path;}
+    for(const j of N[i])if(prev[j]===-2&&board[j]===p){prev[j]=i;q.push(j);}
+  }
+  return null;
+}
+// Fast winner test on a fully filled board: does red connect top-bottom?
+function redWinsFilled(b,n,N,stack,seen,stamp){
+  let sp=0;
+  for(let c=0;c<n;c++)if(b[c]===1){stack[sp++]=c;seen[c]=stamp;}
+  const last=n*(n-1);
+  while(sp>0){
+    const i=stack[--sp];
+    if(i>=last)return true;
+    const a=N[i];
+    for(let k=0;k<a.length;k++){const j=a[k];if(b[j]===1&&seen[j]!==stamp){seen[j]=stamp;stack[sp++]=j;}}
+  }
+  return false;
+}
+
+// ---------- MCTS with RAVE ----------
+function Node(move,player,parent){this.move=move;this.player=player;this.parent=parent;this.kids=null;this.n=0;this.w=0;this.an=0;this.aw=0;}
+function makeSearch(board,n,N,toMove){
+  const root=new Node(-1,3-toMove,null);
+  const size=n*n,b=new Int8Array(size),stack=new Int32Array(size),seen=new Int32Array(size),empt=new Int32Array(size);
+  const path=[];let stamp=0;const K=250;
+  function iterate(){
+    b.set(board);path.length=0;let node=root,p=toMove;path.push(node);
+    while(true){
+      if(node.kids===null){
+        if(node.n===0&&node!==root)break;
+        node.kids=[];for(let i=0;i<size;i++)if(b[i]===0)node.kids.push(new Node(i,p,node));
+        if(node.kids.length===0)break;
+      }
+      const kids=node.kids;if(kids.length===0)break;
+      let best=null,bv=-1;const lnN=Math.log(node.n+1);
+      for(let k=0;k<kids.length;k++){
+        const ch=kids[k];let v;
+        if(ch.n===0&&ch.an===0)v=1.1+Math.random()*0.01;
+        else{
+          const beta=ch.an/(ch.an+ch.n+ch.an*ch.n/K+1e-9);
+          const q=ch.n?ch.w/ch.n:0.5,aq=ch.an?ch.aw/ch.an:0.5;
+          v=(1-beta)*q+beta*aq+0.15*Math.sqrt(lnN/(ch.n+1));
+        }
+        if(v>bv){bv=v;best=ch;}
+      }
+      node=best;b[node.move]=p;p=3-p;path.push(node);
+    }
+    // playout: random fill
+    let m=0;for(let i=0;i<size;i++)if(b[i]===0)empt[m++]=i;
+    for(let i=m-1;i>0;i--){const j=(Math.random()*(i+1))|0;const t=empt[i];empt[i]=empt[j];empt[j]=t;}
+    for(let i=0;i<m;i++){b[empt[i]]=p;p=3-p;}
+    stamp++;const winner=redWinsFilled(b,n,N,stack,seen,stamp)?1:2;
+    for(let d=0;d<path.length;d++){
+      const nd=path[d];nd.n++;if(winner===nd.player)nd.w++;
+      if(nd.kids){const kids=nd.kids;for(let k=0;k<kids.length;k++){const ch=kids[k];if(b[ch.move]===ch.player){ch.an++;if(winner===ch.player)ch.aw++;}}}
+    }
+  }
+  function best(){
+    let bc=null;if(!root.kids)return null;
+    for(const ch of root.kids)if(!bc||ch.n>bc.n||(ch.n===bc.n&&ch.an>bc.an))bc=ch;
+    return bc?{move:bc.move,win:bc.n?bc.w/bc.n:0.5,iters:root.n}:null;
+  }
+  return {iterate,best,root};
+}
+
+// ---------- App state ----------
+const LEVELS=[{iters:500,ms:250},{iters:6000,ms:1200},{iters:150000,ms:3000}];
+const st={n:9,board:null,N:null,turn:1,hist:[],over:false,winPath:null,mode:"ai",human:1,lvl:1,thinking:false,token:0,hint:-1,last:-1,evalRed:0.5,evalTxt:"balance",anim:0};
+let score={w:0,l:0};
+try{const s=JSON.parse(localStorage.getItem("hexwire")||"null");if(s){Object.assign(st,{n:s.n||9,mode:s.mode||"ai",human:s.human||1,lvl:s.lvl??1});if(s.score)score=s.score;}}catch(e){}
+function save(){try{localStorage.setItem("hexwire",JSON.stringify({n:st.n,mode:st.mode,human:st.human,lvl:st.lvl,score}));}catch(e){}}
+
+const cv=document.getElementById("cv"),ctx=cv.getContext("2d");
+const $=id=>document.getElementById(id);
+let geo={s:20,w:34,x0:0,y0:0,dpr:1,W:0,H:0};
+
+function newGame(){
+  st.token++;st.thinking=false;
+  st.board=new Int8Array(st.n*st.n);st.N=neighbors(st.n);st.turn=1;st.hist=[];st.over=false;st.winPath=null;st.hint=-1;st.last=-1;
+  st.evalRed=0.5;st.evalTxt="balance";
+  layout();updateUI();draw();maybeAI();
+}
+function isAITurn(){return st.mode==="ai"&&!st.over&&st.turn!==st.human;}
+function play(i){
+  if(st.over||st.board[i]!==0)return false;
+  st.board[i]=st.turn;st.hist.push(i);st.last=i;st.hint=-1;st.anim=performance.now();
+  const path=findPath(st.board,st.n,st.N,st.turn);
+  if(path){st.over=true;st.winPath=path;st.winT=performance.now();
+    if(st.mode==="ai"){if(st.turn===st.human)score.w++;else score.l++;save();}
+    st.evalRed=st.turn===1?1:0;st.evalTxt=(st.turn===1?"Red":"Blue")+" connected";
+  } else st.turn=3-st.turn;
+  updateUI();return true;
+}
+function think(toMove,lvl,cb){
+  const tok=++st.token,L=LEVELS[lvl],S=makeSearch(st.board,st.n,st.N,toMove),t0=performance.now();
+  // Easy plays a little loosely: fewer iterations scale with board size.
+  const maxIt=L.iters*(lvl===2?1:Math.max(1,(st.n*st.n)/81));
+  function slice(){
+    if(tok!==st.token)return;
+    const end=performance.now()+24;
+    while(performance.now()<end&&S.root.n<maxIt)S.iterate();
+    const el=performance.now()-t0;
+    if(S.root.n<maxIt&&el<L.ms*(st.n/9)*1.5){setTimeout(slice,0);return;}
+    if(el<350){setTimeout(()=>{if(tok===st.token)cb(S.best());},350-el);return;}
+    cb(S.best());
+  }
+  setTimeout(slice,30);
+}
+function maybeAI(){
+  if(!isAITurn())return;
+  st.thinking=true;updateUI();
+  const me=st.turn;
+  think(me,st.lvl,res=>{
+    st.thinking=false;if(!res)return;
+    const redP=me===1?res.win:1-res.win;st.evalRed=redP;
+    st.evalTxt="AI estimate · "+Math.round(res.win*100)+"% for itself";
+    play(res.move);draw();
+  });
+}
+function humanTap(i){
+  if(st.thinking||st.over)return;
+  if(st.mode==="ai"&&st.turn!==st.human)return;
+  if(play(i)){draw();maybeAI();}
+}
+function undo(){
+  if(!st.hist.length)return;
+  st.token++;st.thinking=false;
+  if(st.mode==="ai"){
+    // pop until it's the human's turn with at least one human move removed
+    do{const i=st.hist.pop();st.board[i]=0;}while(st.hist.length&&(st.hist.length%2===0?1:2)!==st.human);
+  } else {const i=st.hist.pop();st.board[i]=0;}
+  st.turn=st.hist.length%2===0?1:2;st.over=false;st.winPath=null;st.hint=-1;st.last=st.hist.length?st.hist[st.hist.length-1]:-1;
+  st.evalRed=0.5;st.evalTxt="balance";
+  updateUI();draw();maybeAI();
+}
+function hint(){
+  if(st.over||st.thinking)return;
+  if(st.mode==="ai"&&st.turn!==st.human)return;
+  st.thinking=true;st.hintMode=true;updateUI();
+  const me=st.turn;
+  think(me,1,res=>{st.thinking=false;st.hintMode=false;if(res){st.hint=res.move;st.evalRed=me===1?res.win:1-res.win;st.evalTxt="hint estimate · "+Math.round(res.win*100)+"% for you";}updateUI();draw();});
+}
+
+// ---------- UI ----------
+function updateUI(){
+  const red=st.turn===1;let msg,col=red?"var(--red)":"var(--blue)";
+  if(st.over){const wr=st.turn===1;col=wr?"var(--red)":"var(--blue)";
+    msg=st.mode==="ai"?(st.turn===st.human?"You win! The wire is complete.":"The computer connects. Try again?"):(wr?"Red":"Blue")+" wins!";}
+  else if(st.thinking)msg=st.hintMode?"Looking for a good move…":"Computer is thinking…";
+  else if(st.mode==="ai")msg=st.turn===st.human?"Your move — connect "+(red?"top ↕ bottom":"left ↔ right"):"Computer's move";
+  else msg=(red?"Red":"Blue")+" to move — connect "+(red?"top ↕ bottom":"left ↔ right");
+  $("smsg").textContent=msg;$("sdot").style.background=col;
+  $("evalbar").style.width=(st.evalRed*100).toFixed(1)+"%";$("evaltxt").textContent=st.evalTxt;
+  $("sW").textContent=score.w;$("sL").textContent=score.l;
+  $("undoBtn").disabled=!st.hist.length;$("hintBtn").disabled=st.over||st.thinking||(st.mode==="ai"&&st.turn!==st.human);
+  setSeg("modeSeg",st.mode);setSeg("sideSeg",String(st.human));setSeg("lvlSeg",String(st.lvl));setSeg("sizeSeg",String(st.n));
+  $("sideSeg").style.opacity=$("lvlSeg").style.opacity=st.mode==="ai"?1:.4;
+}
+function setSeg(id,v){for(const b of $(id).children)b.classList.toggle("on",b.dataset.v===v);}
+function bindSeg(id,fn){$(id).addEventListener("click",e=>{const b=e.target.closest("button");if(b){fn(b.dataset.v);save();}});}
+bindSeg("modeSeg",v=>{st.mode=v;newGame();});
+bindSeg("sideSeg",v=>{if(st.mode!=="ai")return;st.human=+v;newGame();});
+bindSeg("lvlSeg",v=>{if(st.mode!=="ai")return;st.lvl=+v;updateUI();});
+bindSeg("sizeSeg",v=>{st.n=+v;newGame();});
+$("newBtn").onclick=newGame;$("undoBtn").onclick=undo;$("hintBtn").onclick=hint;
+
+// ---------- Rendering ----------
+const SQ3=Math.sqrt(3);
+function layout(){
+  const r=cv.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);
+  geo.W=r.width;geo.H=r.height;geo.dpr=dpr;cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);
+  const n=st.n,m=1.2;
+  const sW=geo.W/(SQ3*(1.5*n-0.5)+2*m*SQ3),sH=geo.H/(1.5*(n-1)+2+2*m*1.2);
+  const s=Math.max(6,Math.min(sW,sH,46));geo.s=s;geo.w=SQ3*s;
+  const bw=geo.w*(1.5*n-0.5),bh=1.5*s*(n-1)+2*s;
+  geo.x0=(geo.W-bw)/2+geo.w/2;geo.y0=(geo.H-bh)/2+s;
+}
+function center(i){const n=st.n,r=(i/n)|0,c=i%n;return[geo.x0+(c+r/2)*geo.w,geo.y0+r*1.5*geo.s];}
+function vtx(x,y,s,k){const a=(Math.PI/180)*(-90+60*k);return[x+s*Math.cos(a),y+s*Math.sin(a)];}
+function hexPath(x,y,s){ctx.beginPath();for(let k=0;k<6;k++){const[px,py]=vtx(x,y,s,k);k?ctx.lineTo(px,py):ctx.moveTo(px,py);}ctx.closePath();}
+// vertex k: 0 top,1 upper-right,2 lower-right,3 bottom,4 lower-left,5 upper-left
+function edge(i,k1,k2,col,wd){const[x,y]=center(i),s=geo.s*1.02;const a=vtx(x,y,s+wd*0.45,k1),b=vtx(x,y,s+wd*0.45,k2);ctx.strokeStyle=col;ctx.lineWidth=wd;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();}
+let hover=-1;
+function draw(){
+  const now=performance.now();
+  ctx.setTransform(geo.dpr,0,0,geo.dpr,0,0);ctx.clearRect(0,0,geo.W,geo.H);
+  const n=st.n,s=geo.s,wd=Math.max(3,s*0.28);
+  // edges
+  ctx.save();ctx.shadowBlur=s*0.8;
+  for(let k=0;k<n;k++){
+    ctx.shadowColor="#ff4f6d";edge(k,5,0,"#ff4f6d",wd);edge(k,0,1,"#ff4f6d",wd);
+    edge(n*(n-1)+k,2,3,"#ff4f6d",wd);edge(n*(n-1)+k,3,4,"#ff4f6d",wd);
+    ctx.shadowColor="#2fd3ff";edge(k*n,4,5,"#2fd3ff",wd);edge(k*n,3,4,"#2fd3ff",wd);
+    edge(k*n+n-1,1,2,"#2fd3ff",wd);edge(k*n+n-1,0,1,"#2fd3ff",wd);
+  }
+  ctx.restore();
+  const onPath=new Set(st.winPath||[]);
+  for(let i=0;i<n*n;i++){
+    const[x,y]=center(i),v=st.board[i];
+    hexPath(x,y,s*0.95);
+    if(v===0){
+      const hov=i===hover&&!st.over&&!st.thinking;
+      ctx.fillStyle=hov?"#2f2768":"#1e1940";ctx.fill();
+      ctx.strokeStyle="#332c6b";ctx.lineWidth=1;ctx.stroke();
+      if(hov){hexPath(x,y,s*0.42);ctx.fillStyle=st.turn===1?"rgba(255,79,109,.45)":"rgba(47,211,255,.45)";ctx.fill();}
+      if(i===st.hint){const p=0.5+0.5*Math.sin(now/220);hexPath(x,y,s*(0.55+0.15*p));ctx.strokeStyle="rgba(255,240,150,"+(0.5+0.5*p)+")";ctx.lineWidth=2.5;ctx.stroke();}
+    } else {
+      let sc=1;if(i===st.last){const t=Math.min(1,(now-st.anim)/260);sc=0.6+0.4*(1-Math.pow(1-t,3))+0.06*Math.sin(t*Math.PI);}
+      const g=ctx.createRadialGradient(x-s*0.3,y-s*0.35,s*0.1,x,y,s*1.05);
+      if(v===1){g.addColorStop(0,"#ffb3a0");g.addColorStop(0.45,"#ff4f6d");g.addColorStop(1,"#a3164a");}
+      else{g.addColorStop(0,"#bff3ff");g.addColorStop(0.45,"#2fd3ff");g.addColorStop(1,"#1a4fb8");}
+      hexPath(x,y,s*0.95);ctx.fillStyle="#120f28";ctx.fill();
+      hexPath(x,y,s*0.88*sc);ctx.fillStyle=g;ctx.fill();
+      if(onPath.has(i)){
+        const idx=st.winPath.indexOf(i),t=(now-st.winT)/1000,ph=Math.sin(t*4-idx*0.5)*0.5+0.5;
+        ctx.save();ctx.shadowColor="#fff";ctx.shadowBlur=s*0.6*ph+4;hexPath(x,y,s*0.88);ctx.strokeStyle="rgba(255,255,255,"+(0.4+0.6*ph)+")";ctx.lineWidth=2;ctx.stroke();ctx.restore();
+      }
+      if(i===st.last&&!st.over){hexPath(x,y,s*0.22);ctx.fillStyle="rgba(255,255,255,.85)";ctx.fill();}
+    }
+  }
+  // winning wire
+  if(st.winPath&&st.winPath.length>1){
+    const t=Math.min(1,(now-st.winT)/900),cnt=1+(st.winPath.length-1)*t;
+    ctx.save();ctx.lineWidth=Math.max(2,s*0.16);ctx.lineCap="round";ctx.lineJoin="round";ctx.strokeStyle="rgba(255,255,255,.9)";ctx.shadowColor="#fff";ctx.shadowBlur=10;
+    ctx.beginPath();for(let k=0;k<cnt;k++){const[x,y]=center(st.winPath[k]);k?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.stroke();ctx.restore();
+  }
+  // thinking shimmer
+  if(st.thinking&&!st.hintMode){const col=st.turn===1?"255,79,109":"47,211,255";const k=Math.floor(now/90)%(n*n);
+    for(let j=0;j<3;j++){const i=(k*7+j*31)%(n*n);if(st.board[i]===0){const[x,y]=center(i);hexPath(x,y,s*0.5);ctx.fillStyle="rgba("+col+",.12)";ctx.fill();}}}
+}
+function loop(){
+  const now=performance.now();
+  if(st.thinking||st.hint>=0||(st.winPath&&now-st.winT<20000)||now-st.anim<400||hoverDirty){hoverDirty=false;draw();}
+  requestAnimationFrame(loop);
+}
+let hoverDirty=false;
+function cellAt(px,py){
+  let best=-1,bd=1e9;
+  for(let i=0;i<st.n*st.n;i++){const[x,y]=center(i),d=(x-px)**2+(y-py)**2;if(d<bd){bd=d;best=i;}}
+  return bd<=(geo.s*0.98)**2?best:-1;
+}
+function pt(e){const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top];}
+cv.addEventListener("pointermove",e=>{if(e.pointerType!=="mouse")return;const h=cellAt(...pt(e));if(h!==hover){hover=h;hoverDirty=true;}});
+cv.addEventListener("pointerleave",()=>{hover=-1;hoverDirty=true;});
+cv.addEventListener("pointerup",e=>{const i=cellAt(...pt(e));if(i>=0)humanTap(i);});
+let rz;function onResize(){layout();draw();}
+window.addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(onResize,60);});
+if(window.ResizeObserver)new ResizeObserver(()=>{clearTimeout(rz);rz=setTimeout(onResize,30);}).observe(cv);
+updateUI();newGame();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
+
+</body></html>

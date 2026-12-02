@@ -1,0 +1,359 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Glyphstair</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: a proofing desk. Settings rail on the left, a big working sheet on the right (staircase, fluid chart, specimen, code). */
+:root{
+  --paper:#e9edf2; --sheet:#f8f9fb; --ink:#131722; --muted:#586173; --rule:#cdd4de;
+  --accent:#2f43e0; --accent-soft:#dfe3fd; --warn:#a9530c; --warn-soft:#fbe9d8;
+  --ui:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"Cascadia Code","SF Mono",Menlo,Consolas,"DejaVu Sans Mono",monospace;
+  --disp:Didot,"Bodoni MT","Noto Serif Display","Bodoni 72",P052,"Palatino Linotype",serif;
+  --r:10px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --paper:#0d1015; --sheet:#141922; --ink:#e6e9ef; --muted:#8e98aa; --rule:#29303c;
+  --accent:#919cff; --accent-soft:#222a52; --warn:#f2a660; --warn-soft:#3a2816; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#0d1015; --sheet:#141922; --ink:#e6e9ef; --muted:#8e98aa; --rule:#29303c;
+  --accent:#919cff; --accent-soft:#222a52; --warn:#f2a660; --warn-soft:#3a2816; color-scheme:dark}
+*{box-sizing:border-box}
+html,body{background:var(--paper)}
+body{color:var(--ink);font:14px/1.45 var(--ui);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:14px 32px}
+.wrap{max-width:1280px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-top:6px}
+.logo{font-family:var(--disp);line-height:.9;display:flex;align-items:baseline;gap:.02em;color:var(--ink);margin:0;font-weight:400;min-height:64px}
+.logo span{display:inline-block}
+.logo span:last-child{color:var(--accent)}
+.tag{color:var(--muted);max-width:44ch;font-size:13px;margin:0}
+.presets{display:flex;gap:6px;flex-wrap:wrap}
+button,select,input{font:inherit;color:inherit}
+.chip{border:1px solid var(--rule);background:var(--sheet);padding:6px 11px;border-radius:999px;cursor:pointer;font-size:13px;min-height:34px}
+.chip:hover{border-color:var(--accent)}
+.chip[aria-pressed="true"]{background:var(--accent);color:var(--sheet);border-color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.main{display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:860px){.main{grid-template-columns:minmax(0,1fr)}}
+.rail{background:var(--sheet);border:1px solid var(--rule);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:14px}
+.grp{display:flex;flex-direction:column;gap:8px}
+.grp h3{margin:0;font:600 11px/1 var(--ui);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);min-width:0}
+label.f input,label.f select{background:var(--paper);border:1px solid var(--rule);border-radius:7px;padding:7px 8px;color:var(--ink);min-height:36px;width:100%;min-width:0}
+input[type=range]{width:100%;accent-color:var(--accent);min-height:28px}
+.rv{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+.rv b{color:var(--ink);font:500 12px var(--mono)}
+.tog{display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer}
+.tog input{accent-color:var(--accent);width:18px;height:18px}
+.sheet{background:var(--sheet);border:1px solid var(--rule);border-radius:var(--r);min-width:0;display:flex;flex-direction:column}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--rule);padding:6px 8px 0;overflow-x:auto}
+.tabs button{border:0;background:none;padding:10px 14px;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent;font-weight:500;white-space:nowrap}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.vw{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--rule);flex-wrap:wrap}
+.vw input{flex:1;min-width:160px}
+.vw .lab{font-size:12px;color:var(--muted)}
+.vw b{font:500 13px var(--mono);min-width:6ch}
+.pane{padding:14px;min-width:0}
+/* staircase */
+.stair{display:flex;flex-direction:column}
+.row{display:grid;grid-template-columns:72px minmax(0,1fr) 150px;gap:12px;align-items:center;border-top:1px dashed var(--rule);padding:6px 0;min-width:0}
+.row:first-child{border-top:0}
+.row .nm{font:500 12px var(--mono);color:var(--muted)}
+.row .nm small{display:block;color:var(--accent);font-size:11px}
+.row .smp{white-space:nowrap;overflow:hidden;text-overflow:clip;line-height:1.05;min-width:0;mask-image:linear-gradient(90deg,#000 85%,transparent);-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent)}
+.row .mt{font:12px/1.5 var(--mono);text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
+.row .mt b{color:var(--ink);font-weight:500}
+.row.base .nm{color:var(--ink)}
+.warnchip{display:inline-block;background:var(--warn-soft);color:var(--warn);border-radius:4px;padding:0 5px;font-size:10.5px;margin-top:2px}
+@media (max-width:560px){.row{grid-template-columns:52px minmax(0,1fr);}.row .mt{grid-column:2;text-align:left}}
+/* chart */
+.chart svg{width:100%;height:auto;display:block;max-width:100%}
+.chart .ax{stroke:var(--rule);stroke-width:1;fill:none}
+.chart .tk{fill:var(--muted);font:11px var(--mono)}
+.chart .ln{fill:none;stroke:var(--accent);stroke-width:2}
+.chart .mk{stroke:var(--warn);stroke-width:1.5;stroke-dasharray:4 4}
+.chart .dot{fill:var(--sheet);stroke:var(--accent);stroke-width:2}
+.chart .lb{fill:var(--ink);font:11px var(--mono)}
+.note{font-size:13px;color:var(--muted);max-width:68ch;margin:10px 0 0}
+/* specimen */
+.spwrap{overflow:hidden;position:relative;border:1px solid var(--rule);border-radius:8px;background:var(--paper)}
+.frame{transform-origin:0 0;background:var(--sheet);padding:32px 28px;color:var(--ink)}
+.frame.grid{background-image:repeating-linear-gradient(to bottom,transparent 0,transparent calc(var(--g) - 1px),color-mix(in srgb,var(--accent) 28%,transparent) calc(var(--g) - 1px),color-mix(in srgb,var(--accent) 28%,transparent) var(--g));background-position:0 32px}
+.frame article{margin:0 auto}
+.frame *{margin:0}
+.frame .kick{text-transform:uppercase;letter-spacing:.12em;color:var(--accent)}
+.frame blockquote{border-left:3px solid var(--accent);padding-left:.9em}
+.frame .cap,.frame .fine{color:var(--muted)}
+/* code */
+.codebar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.codebar .sp{flex:1}
+.btn{border:1px solid var(--accent);background:var(--accent);color:var(--sheet);padding:7px 14px;border-radius:7px;cursor:pointer;font-weight:600;min-height:36px}
+pre{margin:0;background:var(--paper);border:1px solid var(--rule);border-radius:8px;padding:14px;overflow:auto;font:12.5px/1.6 var(--mono);max-height:520px;white-space:pre;tab-size:2}
+pre .c{color:var(--muted)} pre .p{color:var(--accent)}
+.toast{font-size:12px;color:var(--accent);min-width:7ch}
+footer{color:var(--muted);font-size:12px;text-align:center}
+@media (prefers-reduced-motion:no-preference){.logo span{transition:font-size .35s ease}}
+</style>
+
+<div class="wrap">
+<header>
+  <div>
+    <h1 class="logo" id="logo" aria-label="Glyphstair"></h1>
+    <p class="tag">A fluid type scale generator. Pick a base size and a ratio for small and large screens, then copy CSS <code>clamp()</code> values that grow smoothly between them.</p>
+  </div>
+  <div class="presets" id="presets" role="group" aria-label="Presets"></div>
+</header>
+
+<div class="main">
+<aside class="rail" aria-label="Scale settings">
+  <div class="grp"><h3>Viewport range (px)</h3>
+    <div class="pair">
+      <label class="f">Small screen<input id="minVW" type="number" min="240" max="2400" step="10"></label>
+      <label class="f">Large screen<input id="maxVW" type="number" min="320" max="3840" step="10"></label>
+    </div></div>
+  <div class="grp"><h3>Base size (px)</h3>
+    <div class="pair">
+      <label class="f">At small<input id="minBase" type="number" min="8" max="40" step="0.5"></label>
+      <label class="f">At large<input id="maxBase" type="number" min="8" max="48" step="0.5"></label>
+    </div></div>
+  <div class="grp"><h3>Ratio</h3>
+    <label class="f">At small<select id="minRatio"></select></label>
+    <label class="f">At large<select id="maxRatio"></select></label>
+  </div>
+  <div class="grp"><h3>Steps</h3>
+    <div class="rv"><span>Above base</span><b id="upV"></b></div><input id="up" type="range" min="1" max="8" aria-label="Steps above base">
+    <div class="rv"><span>Below base</span><b id="downV"></b></div><input id="down" type="range" min="0" max="4" aria-label="Steps below base">
+  </div>
+  <div class="grp"><h3>Typefaces</h3>
+    <label class="f">Headings<select id="headFont"></select></label>
+    <label class="f">Body<select id="bodyFont"></select></label>
+    <label class="f">Sample word<input id="sample" type="text" maxlength="40"></label>
+  </div>
+  <div class="grp"><h3>Rhythm</h3>
+    <div class="rv"><span>Body line height</span><b id="lhV"></b></div><input id="lh" type="range" min="1.2" max="1.9" step="0.05" aria-label="Body line height">
+    <div class="rv"><span>Measure</span><b id="measureV"></b></div><input id="measure" type="range" min="40" max="90" step="1" aria-label="Measure in characters">
+    <label class="tog"><input id="grid" type="checkbox">Show rhythm grid in specimen</label>
+  </div>
+</aside>
+
+<section class="sheet">
+  <div class="tabs" role="tablist" id="tabs">
+    <button role="tab" data-v="stair">Staircase</button>
+    <button role="tab" data-v="chart">Fluid curve</button>
+    <button role="tab" data-v="spec">Specimen</button>
+    <button role="tab" data-v="code">Code</button>
+  </div>
+  <div class="vw" id="vwbar">
+    <span class="lab">Preview at</span>
+    <input id="preview" type="range" aria-label="Preview viewport width">
+    <b id="previewV"></b>
+  </div>
+  <div class="pane" id="p-stair"><div class="stair" id="stair"></div>
+    <p class="note" id="wcag"></p></div>
+  <div class="pane chart" id="p-chart" hidden><div id="chart"></div>
+    <p class="note">Each line is one step of the scale. Between the two screen widths the size grows in a straight line, which is exactly what <code>clamp(min, a + b·vw, max)</code> describes. Outside the range it holds steady. The dashed line is the preview width.</p></div>
+  <div class="pane" id="p-spec" hidden><div class="spwrap" id="spwrap"><div class="frame" id="frame"></div></div></div>
+  <div class="pane" id="p-code" hidden>
+    <div class="codebar">
+      <button class="chip" data-f="css">CSS variables</button>
+      <button class="chip" data-f="tw">Tailwind</button>
+      <button class="chip" data-f="json">JSON tokens</button>
+      <span class="sp"></span><span class="toast" id="toast" aria-live="polite"></span>
+      <button class="btn" id="copy">Copy</button>
+    </div>
+    <pre id="code" tabindex="0"></pre>
+  </div>
+</section>
+</div>
+<footer>Glyphstair · sizes in rem assume a 16px root · runs entirely in your browser</footer>
+</div>
+
+<script>
+const RATIOS=[[1.067,'Minor second'],[1.125,'Major second'],[1.2,'Minor third'],[1.25,'Major third'],[1.333,'Perfect fourth'],[1.414,'Augmented fourth'],[1.5,'Perfect fifth'],[1.6,'Minor sixth'],[1.618,'Golden ratio'],[1.667,'Major sixth'],[1.778,'Minor seventh'],[1.875,'Major seventh'],[2,'Octave']];
+const FONTS={
+  transitional:['Transitional serif','Charter,"Bitstream Charter","Sitka Text",Cambria,serif'],
+  oldstyle:['Old-style serif','"Iowan Old Style","Palatino Linotype","URW Palladio L",P052,serif'],
+  didone:['Didone','Didot,"Bodoni MT","Noto Serif Display","Bodoni 72",P052,Sylfaen,serif'],
+  slab:['Slab serif','Rockwell,"Rockwell Nova","Roboto Slab","DejaVu Serif","Sitka Small",serif'],
+  grotesk:['Neo-grotesque','Inter,Roboto,"Helvetica Neue","Arial Nova","Nimbus Sans",Arial,sans-serif'],
+  humanist:['Humanist sans','Seravek,"Gill Sans Nova",Ubuntu,Calibri,"DejaVu Sans",source-sans-pro,sans-serif'],
+  geometric:['Geometric sans','Avenir,Montserrat,Corbel,"URW Gothic",source-sans-pro,sans-serif'],
+  mono:['Monospace','ui-monospace,"Cascadia Code","Source Code Pro",Menlo,Consolas,"DejaVu Sans Mono",monospace']
+};
+const DEF={minVW:360,maxVW:1280,minBase:16,maxBase:19,minRatio:1.2,maxRatio:1.25,up:5,down:2,headFont:'didone',bodyFont:'transitional',sample:'Hamburgefonstiv',lh:1.55,measure:66,grid:false,preview:820,view:'stair',fmt:'css'};
+const PRESETS={
+  'Reading blog':{minVW:360,maxVW:1240,minBase:17,maxBase:20,minRatio:1.2,maxRatio:1.25,up:4,down:2,headFont:'oldstyle',bodyFont:'oldstyle',lh:1.6,measure:64},
+  'Editorial':{minVW:360,maxVW:1440,minBase:16,maxBase:19,minRatio:1.25,maxRatio:1.414,up:6,down:2,headFont:'didone',bodyFont:'transitional',lh:1.55,measure:68},
+  'App UI':{minVW:360,maxVW:1280,minBase:14,maxBase:15,minRatio:1.125,maxRatio:1.2,up:4,down:2,headFont:'grotesk',bodyFont:'grotesk',lh:1.45,measure:72},
+  'Poster':{minVW:400,maxVW:1600,minBase:18,maxBase:22,minRatio:1.333,maxRatio:1.618,up:5,down:1,headFont:'geometric',bodyFont:'humanist',lh:1.5,measure:56}
+};
+const KEY='glyphstair-v1';
+let S={...DEF};
+try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j&&typeof j==='object')S={...DEF,...j}}catch(e){}
+const $=id=>document.getElementById(id);
+
+/* ---------- core math ---------- */
+function compute(st){
+  const out=[];
+  for(let s=st.up;s>=-st.down;s--){
+    const min=st.minBase*Math.pow(st.minRatio,s), max=st.maxBase*Math.pow(st.maxRatio,s);
+    const span=Math.max(1,st.maxVW-st.minVW);
+    const slope=(max-min)/span, icpt=min-slope*st.minVW;
+    out.push({s,min,max,slope,icpt,lo:Math.min(min,max),hi:Math.max(min,max)});
+  }
+  return out;
+}
+function sizeAt(t,w){return Math.min(t.hi,Math.max(t.lo,t.icpt+t.slope*w))}
+function n(x,d=4){return String(+x.toFixed(d))}
+function clampCSS(t,unit){
+  const rem=v=>n(v/16)+'rem';
+  const pref=t.slope===0?rem(t.icpt):`${rem(t.icpt)} ${t.slope<0?'-':'+'} ${n(Math.abs(t.slope*100))}vw`;
+  return `clamp(${rem(t.lo)}, ${pref}, ${rem(t.hi)})`;
+}
+function stepName(s){return 'step-'+(s<0?'-'+(-s):s)} // --step--1 for negatives, like Utopia
+function lineHeight(size,base,lh,s){const g=base*lh/2;const target=size*(s<=0?lh:Math.max(1.08,1.3-0.03*s));return Math.ceil(target/g-1e-6)*g}
+
+/* ---------- UI setup ---------- */
+function fillSelect(el,items){el.innerHTML=items.map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}
+fillSelect($('minRatio'),RATIOS.map(([r,l])=>[r,`${r} · ${l}`]));
+fillSelect($('maxRatio'),RATIOS.map(([r,l])=>[r,`${r} · ${l}`]));
+fillSelect($('headFont'),Object.entries(FONTS).map(([k,v])=>[k,v[0]]));
+fillSelect($('bodyFont'),Object.entries(FONTS).map(([k,v])=>[k,v[0]]));
+$('presets').innerHTML=Object.keys(PRESETS).map(k=>`<button class="chip" data-p="${k}" aria-pressed="false">${k}</button>`).join('');
+
+const NUMS=['minVW','maxVW','minBase','maxBase','up','down','lh','measure','preview'];
+function syncInputs(){
+  for(const k of NUMS)$(k).value=S[k];
+  $('minRatio').value=S.minRatio;$('maxRatio').value=S.maxRatio;
+  $('headFont').value=S.headFont;$('bodyFont').value=S.bodyFont;$('sample').value=S.sample;$('grid').checked=S.grid;
+}
+function sane(){
+  S.minVW=Math.max(240,+S.minVW||360);S.maxVW=Math.max(S.minVW+40,+S.maxVW||1280);
+  S.minBase=Math.min(48,Math.max(8,+S.minBase||16));S.maxBase=Math.min(64,Math.max(8,+S.maxBase||16));
+  $('preview').min=S.minVW-100>200?S.minVW-100:200;$('preview').max=S.maxVW+200;
+  S.preview=Math.min(+$('preview').max,Math.max(+$('preview').min,+S.preview||S.minVW));
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+document.querySelector('.rail').addEventListener('input',e=>{
+  const t=e.target;if(!t.id)return;
+  if(t.type==='checkbox')S[t.id]=t.checked;
+  else if(t.tagName==='SELECT')S[t.id]=FONTS[t.value]?t.value:+t.value;
+  else if(t.id==='sample')S.sample=t.value;
+  else{if(t.value==='')return;S[t.id]=+t.value}
+  markPreset();update();
+});
+document.querySelector('.rail').addEventListener('change',e=>{if(['minVW','maxVW','minBase','maxBase'].includes(e.target.id)){sane();syncInputs();update()}});
+$('preview').addEventListener('input',e=>{S.preview=+e.target.value;update()});
+$('presets').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;Object.assign(S,PRESETS[b.dataset.p]);S.preview=Math.round((S.minVW+S.maxVW)/2/10)*10;sane();syncInputs();markPreset();update()});
+function markPreset(){for(const b of $('presets').children){const p=PRESETS[b.dataset.p];b.setAttribute('aria-pressed',Object.keys(p).every(k=>S[k]===p[k]))}}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){S.view=b.dataset.v;update()}});
+document.querySelector('.codebar').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){S.fmt=b.dataset.f;update()}});
+$('copy').addEventListener('click',()=>{
+  const txt=$('code').textContent;
+  const sel=()=>{const r=document.createRange();r.selectNodeContents($('code'));const s=getSelection();s.removeAllRanges();s.addRange(r);$('toast').textContent='Selected, press Ctrl+C'};
+  try{navigator.clipboard.writeText(txt).then(()=>{$('toast').textContent='Copied';setTimeout(()=>$('toast').textContent='',1800)},sel)}catch(err){sel()}
+});
+
+/* ---------- renderers ---------- */
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function renderLogo(){
+  const word='Glyphstair',r=Math.min(1.12,Math.pow(S.maxRatio,0.28));
+  $('logo').innerHTML=[...word].map((c,i)=>`<span style="font-size:${(26*Math.pow(r,i)).toFixed(1)}px">${c}</span>`).join('');
+}
+function renderStair(T){
+  const w=S.preview,head=FONTS[S.headFont][1],body=FONTS[S.bodyFont][1];
+  let risky=[];
+  $('stair').innerHTML=T.map(t=>{
+    const px=sizeAt(t,w),grow=t.hi/t.lo;
+    if(grow>2.5)risky.push(stepName(t.s));
+    const fam=t.s>0?head:body;
+    return `<div class="row${t.s===0?' base':''}"><div class="nm">${t.s>0?'+':''}${t.s}<small>${t.s===0?'base':t.s>0?'h'+Math.max(1,S.up-t.s+1):'small'}</small></div>
+    <div class="smp" style="font-family:${esc(fam)};font-size:${px.toFixed(2)}px">${esc(S.sample||'Aa')}</div>
+    <div class="mt"><b>${px.toFixed(1)}px</b> now<br>${n(t.min,1)} → ${n(t.max,1)}px${grow>2.5?'<br><span class="warnchip">grows '+grow.toFixed(1)+'×</span>':''}</div></div>`}).join('');
+  $('wcag').innerHTML=risky.length?`<b style="color:var(--warn)">Check zoom:</b> ${risky.join(', ')} grow more than 2.5× across the range. Text tied to <code>vw</code> can't be zoomed to 200% in that case, which WCAG 1.4.4 (Resize Text) requires. Narrow the gap between the two ratios or base sizes.`
+    :`Every step grows less than 2.5× across the range, so browser zoom can still double the text (WCAG 1.4.4).`;
+}
+function renderChart(T){
+  const W=640,H=300,L=46,R=64,Tp=14,B=34;
+  const x0=Math.max(200,S.minVW-100),x1=S.maxVW+200;
+  const yMax=Math.max(...T.map(t=>t.hi))*1.08;
+  const sx=v=>L+(v-x0)/(x1-x0)*(W-L-R), sy=v=>H-B-(v/yMax)*(H-B-Tp);
+  const nice=[2,4,8,10,16,20,32,40,50,64,80,100,128,160,200][[2,4,8,10,16,20,32,40,50,64,80,100,128,160,200].findIndex(s=>yMax/s<=6)]||200;
+  let g=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Font size of each step against viewport width">`;
+  for(let v=0;v<=yMax;v+=nice)g+=`<line class="ax" x1="${L}" x2="${W-R}" y1="${sy(v)}" y2="${sy(v)}" opacity=".6"/><text class="tk" x="${L-6}" y="${sy(v)+4}" text-anchor="end">${v}</text>`;
+  for(const v of [S.minVW,S.maxVW])g+=`<line class="ax" x1="${sx(v)}" x2="${sx(v)}" y1="${Tp}" y2="${H-B}"/><text class="tk" x="${sx(v)}" y="${H-B+16}" text-anchor="middle">${v}px</text>`;
+  g+=`<text class="tk" x="${L}" y="${H-4}">viewport width →</text><text class="tk" x="${W-R}" y="${H-4}" text-anchor="end">font size px ↑</text>`;
+  T.forEach(t=>{const op=t.s===0?1:Math.max(.35,1-Math.abs(t.s)*.1);
+    g+=`<polyline class="ln" opacity="${op}" stroke-width="${t.s===0?3:2}" points="${sx(x0)},${sy(sizeAt(t,x0))} ${sx(S.minVW)},${sy(t.min)} ${sx(S.maxVW)},${sy(t.max)} ${sx(x1)},${sy(sizeAt(t,x1))}"/>`;});
+  // right labels, nudged apart
+  let ys=T.map(t=>sy(sizeAt(t,x1))),last=-99;
+  const lab=T.map((t,i)=>({t,y:ys[i]})).sort((a,b)=>a.y-b.y).map(o=>{o.y=Math.max(o.y,last+12);last=o.y;return o});
+  lab.forEach(o=>g+=`<text class="lb" x="${W-R+6}" y="${o.y+4}">${o.t.s>0?'+':''}${o.t.s}</text>`);
+  const px=sx(S.preview);g+=`<line class="mk" x1="${px}" x2="${px}" y1="${Tp}" y2="${H-B}"/>`;
+  T.forEach(t=>g+=`<circle class="dot" cx="${px}" cy="${sy(sizeAt(t,S.preview))}" r="3.5"/>`);
+  $('chart').innerHTML=g+'</svg>';
+}
+function renderSpec(T){
+  const w=S.preview,by={};T.forEach(t=>by[t.s]=sizeAt(t,w));
+  const base=by[0],g=base*S.lh/2,get=s=>by[Math.max(-S.down,Math.min(S.up,s))];
+  const st=(s,fam)=>{const px=get(s);const sClamp=Math.max(-S.down,Math.min(S.up,s));return `font-family:${esc(fam)};font-size:${px.toFixed(2)}px;line-height:${lineHeight(px,base,S.lh,sClamp).toFixed(2)}px`};
+  const H=FONTS[S.headFont][1],Bf=FONTS[S.bodyFont][1],U=S.up;
+  const mb=k=>`margin-bottom:${(g*k).toFixed(2)}px`;
+  const f=$('frame');f.style.width=w+'px';f.style.setProperty('--g',g+'px');f.classList.toggle('grid',S.grid);
+  f.innerHTML=`<article style="max-width:${S.measure}ch;font-family:${esc(Bf)};font-size:${base}px">
+  <p class="kick" style="${st(-1,Bf)};${mb(1)}">Field notes · Typography</p>
+  <h1 style="${st(U,H)};${mb(2)};font-weight:600;text-wrap:balance">The quiet arithmetic of a type scale</h1>
+  <p style="${st(Math.min(1,U),Bf)};${mb(2)};color:var(--muted)">Every heading on a page is a multiple of the body text. Choose the multiple well and the page holds together.</p>
+  <p style="${st(0,Bf)};${mb(2)}">A modular scale starts with one size, usually the body text, and multiplies it by a fixed ratio to get each step up. Divide by the same ratio and you get the steps down. Renaissance printers did something similar with the traditional point sizes cast in metal: 6, 8, 10, 12, 14, 18, 24, 36, 48 and 72.</p>
+  <h2 style="${st(U-2,H)};${mb(1)};font-weight:600">Why the ratio changes with the screen</h2>
+  <p style="${st(0,Bf)};${mb(2)}">On a phone there is little room, so a gentle ratio such as a major second keeps large headings from wrapping into four lines. On a wide monitor a bolder ratio gives the hierarchy room to breathe. A fluid scale interpolates between the two, so nothing jumps at a breakpoint.</p>
+  <blockquote style="${st(Math.min(2,U),H)};${mb(2)};font-style:italic">“Typography exists to honour content.”</blockquote>
+  <h3 style="${st(Math.min(1,U),H)};${mb(1)};font-weight:600">Keeping the rhythm</h3>
+  <p style="${st(0,Bf)};${mb(1)}">Line heights here snap to half of the body line, so headings, quotes and captions all land on the same vertical grid. Turn on the rhythm grid to see it.</p>
+  <p class="cap" style="${st(-1,Bf)};${mb(1)}">Caption · Body ${base.toFixed(1)}px at a ${w}px wide screen, ${S.measure} characters per line.</p>
+  <p class="fine" style="${st(-2,Bf)}">Smallest step · ${get(-2).toFixed(1)}px. Below about 12px, small print becomes hard to read on phones.</p>
+  </article>`;
+  fitFrame();
+}
+function fitFrame(){
+  const wrap=$('spwrap'),f=$('frame');if(!wrap.offsetWidth)return;
+  const sc=Math.min(1,wrap.clientWidth/S.preview);f.style.transform=`scale(${sc})`;wrap.style.height=(f.offsetHeight*sc)+'px';
+}
+function renderCode(T){
+  const hdr=`Glyphstair fluid type scale · ${S.minVW}px → ${S.maxVW}px · ${S.minBase}px @ ${S.minRatio} → ${S.maxBase}px @ ${S.maxRatio}`;
+  let o='';
+  if(S.fmt==='css'){
+    o=`<span class="c">/* ${hdr} */</span>\n:root {\n`+T.map(t=>`  <span class="p">--${stepName(t.s)}</span>: ${clampCSS(t)};`).join('\n')+`\n  <span class="p">--leading</span>: ${S.lh};\n  <span class="p">--measure</span>: ${S.measure}ch;\n}\n\nbody { font-size: var(--step-0); line-height: var(--leading); }\np, li { max-width: var(--measure); }\n`
+      +[1,2,3,4,5,6].map(h=>{const s=Math.max(-S.down,S.up-h+1);return `h${h} { font-size: var(--${stepName(s)}); }`}).join('\n')+`\nsmall { font-size: var(--${stepName(Math.max(-S.down,-1))}); }`;
+  }else if(S.fmt==='tw'){
+    o=`<span class="c">// ${hdr}\n// tailwind.config.js</span>\nmodule.exports = {\n  theme: {\n    extend: {\n      fontSize: {\n`+T.map(t=>`        '${stepName(t.s)}': '${clampCSS(t)}',`).join('\n')+`\n      },\n    },\n  },\n};`;
+  }else{
+    const j={name:'Glyphstair scale',viewport:{min:S.minVW,max:S.maxVW},base:{min:S.minBase,max:S.maxBase},ratio:{min:S.minRatio,max:S.maxRatio},lineHeight:S.lh,
+      steps:T.map(t=>({token:stepName(t.s),step:t.s,minPx:+t.min.toFixed(2),maxPx:+t.max.toFixed(2),minRem:+(t.min/16).toFixed(4),maxRem:+(t.max/16).toFixed(4),clamp:clampCSS(t)}))};
+    o=esc(JSON.stringify(j,null,2));
+  }
+  $('code').innerHTML=o;
+  for(const b of document.querySelectorAll('[data-f]'))b.setAttribute('aria-pressed',b.dataset.f===S.fmt);
+}
+function update(){
+  sane();
+  const T=compute(S);
+  $('upV').textContent=S.up;$('downV').textContent=S.down;$('lhV').textContent=(+S.lh).toFixed(2);$('measureV').textContent=S.measure+' ch';
+  $('previewV').textContent=S.preview+'px';$('preview').value=S.preview;
+  for(const b of $('tabs').children)b.setAttribute('aria-selected',b.dataset.v===S.view);
+  for(const v of ['stair','chart','spec','code'])$('p-'+v).hidden=v!==S.view;
+  $('vwbar').hidden=S.view==='code';
+  renderLogo();
+  if(S.view==='stair')renderStair(T);
+  if(S.view==='chart')renderChart(T);
+  if(S.view==='spec')renderSpec(T);
+  if(S.view==='code')renderCode(T);
+  save();
+}
+if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>{if(S.view==='spec')fitFrame()}).observe($('spwrap'));
+sane();syncInputs();markPreset();update();
+if(typeof module!=='undefined')module.exports={compute,sizeAt,clampCSS,lineHeight};
+</script>
+
+</body></html>

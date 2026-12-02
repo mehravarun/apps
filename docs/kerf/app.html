@@ -1,0 +1,487 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kerf — Cut List Optimizer</title>
+<style>
+:root{
+  --mat:#1d4a3b; --mat2:#173d31; --line:rgba(255,255,255,.07); --line2:rgba(255,255,255,.14);
+  --ink:#f3efe6; --dim:#a9c2b6; --faint:#6f9586;
+  --pencil:#ff9a3c; --pencil2:#ffb76b; --card:rgba(10,30,24,.72); --edge:rgba(255,255,255,.12);
+  --wood1:#d9b17c; --wood2:#c99a60; --bad:#ff6b5b;
+  --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  --cond:"Avenir Next Condensed","Arial Narrow","Roboto Condensed","Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{
+  background-color:var(--mat);
+  background-image:
+    linear-gradient(var(--line2) 1px,transparent 1px),linear-gradient(90deg,var(--line2) 1px,transparent 1px),
+    linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px),
+    radial-gradient(ellipse at 30% 0%,#25604c 0%,transparent 60%);
+  background-size:100px 100px,100px 100px,20px 20px,20px 20px,100% 100%;
+  color:var(--ink);font:15px/1.45 var(--cond);
+  padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));
+  -webkit-tap-highlight-color:transparent;
+}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;max-width:1240px;margin:0 auto 14px}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:46px;height:46px;flex:none}
+h1{margin:0;font-size:40px;line-height:.9;letter-spacing:.18em;font-weight:800;text-transform:uppercase}
+h1 span{color:var(--pencil)}
+.sub{color:var(--dim);font-size:13px;letter-spacing:.12em;text-transform:uppercase;margin-top:4px}
+.units{display:flex;background:var(--card);border:1px solid var(--edge);border-radius:999px;padding:3px}
+.units button{all:unset;cursor:pointer;padding:7px 16px;border-radius:999px;font:700 13px var(--mono);color:var(--dim)}
+.units button.on{background:var(--pencil);color:#2a1606}
+main{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:minmax(300px,400px) 1fr;gap:16px;align-items:start}
+@media (max-width:820px){main{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--edge);border-radius:14px;padding:14px;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.card+.card{margin-top:14px}
+h2{margin:0 0 10px;font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--pencil2);display:flex;justify-content:space-between;align-items:center}
+h2 small{color:var(--faint);letter-spacing:.05em;text-transform:none;font-size:12px;font-weight:400}
+input,select{font:14px var(--mono);color:var(--ink);background:rgba(0,0,0,.28);border:1px solid var(--edge);border-radius:8px;padding:8px 9px;min-width:0;width:100%;outline:none}
+input:focus{border-color:var(--pencil);box-shadow:0 0 0 3px rgba(255,154,60,.18)}
+input::placeholder{color:var(--faint)}
+.row{display:grid;gap:6px;align-items:center;margin-bottom:6px}
+.stock .row{grid-template-columns:1.4fr .8fr .8fr 34px}
+.cuts .row{grid-template-columns:14px 1.3fr 1.1fr .6fr 34px}
+.hdr{font:11px var(--mono);color:var(--faint);text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px}
+.sw{width:14px;height:30px;border-radius:4px}
+.x{all:unset;cursor:pointer;width:34px;height:34px;display:grid;place-items:center;border-radius:8px;color:var(--faint);font-size:18px}
+.x:hover{background:rgba(255,255,255,.08);color:var(--bad)}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.btn{all:unset;cursor:pointer;padding:9px 14px;border-radius:9px;border:1px solid var(--edge);font:600 13px var(--cond);letter-spacing:.06em;text-transform:uppercase;color:var(--ink);background:rgba(255,255,255,.04)}
+.btn:hover{border-color:var(--pencil)}
+.btn.pri{background:var(--pencil);color:#2a1606;border-color:var(--pencil)}
+.btn.pri:hover{background:var(--pencil2)}
+.quick{display:flex;gap:6px;margin-top:8px}
+.quick input{flex:1}
+.settings{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.settings label{font:11px var(--mono);color:var(--faint);text-transform:uppercase;letter-spacing:.08em;display:block}
+.settings label input{margin-top:4px}
+.err{border-color:var(--bad)!important}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px;margin-bottom:12px}
+.stat{background:rgba(0,0,0,.22);border:1px solid var(--edge);border-radius:10px;padding:9px 11px}
+.stat b{display:block;font:700 22px var(--mono);color:var(--ink)}
+.stat span{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.stat.hl b{color:var(--pencil)}
+.badge{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;font:700 10px var(--mono);vertical-align:middle;background:#3ddc97;color:#062b1c;letter-spacing:.05em}
+.warn{background:rgba(255,107,91,.14);border:1px solid rgba(255,107,91,.5);color:#ffd2cc;border-radius:10px;padding:9px 12px;margin-bottom:12px;font-size:14px}
+.eff{height:8px;border-radius:99px;background:rgba(0,0,0,.35);overflow:hidden;margin:2px 0 14px}
+.eff i{display:block;height:100%;background:linear-gradient(90deg,var(--pencil),#ffd08a);border-radius:99px;transition:width .4s}
+.board{position:relative;margin-bottom:14px;cursor:pointer;user-select:none;-webkit-user-select:none}
+.bhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font:12px var(--mono);color:var(--dim);margin-bottom:5px}
+.bhead b{color:var(--ink);font-size:13px}
+.bhead .mult{color:var(--pencil);font-weight:700}
+.plank{position:relative;height:58px;border-radius:4px;overflow:hidden;display:flex;
+  background:repeating-linear-gradient(90deg,transparent 0 37px,rgba(120,70,20,.10) 37px 39px,transparent 39px 83px),
+    repeating-linear-gradient(0deg,var(--wood1) 0 3px,var(--wood2) 3px 4px,var(--wood1) 4px 9px,#cfa36c 9px 11px);
+  box-shadow:0 3px 0 #8a5f2e,0 6px 14px rgba(0,0,0,.35)}
+.seg{position:relative;height:100%;flex:none;display:flex;flex-direction:column;justify-content:center;align-items:center;overflow:hidden;
+  color:#1b1408;font:700 12px var(--mono);text-align:center;line-height:1.15;border-right:0 solid transparent}
+.seg em{font-style:normal;font-weight:400;font-size:10px;opacity:.75;font-family:var(--cond);letter-spacing:.04em;white-space:nowrap}
+.seg.p{box-shadow:inset 0 0 0 1px rgba(0,0,0,.25),inset 0 -6px 0 rgba(0,0,0,.08)}
+.seg.k{background:#2b1b0c}
+.seg.t{background:repeating-linear-gradient(135deg,rgba(60,30,10,.35) 0 4px,transparent 4px 8px)}
+.seg.w{background:repeating-linear-gradient(135deg,rgba(255,255,255,.0) 0 6px,rgba(70,40,15,.28) 6px 8px);color:#5a3a18}
+.board.done .plank{filter:grayscale(.85) brightness(.6)}
+.board.done::after{content:"✓ CUT";position:absolute;right:10px;top:26px;font:800 20px var(--cond);letter-spacing:.2em;color:#3ddc97;text-shadow:0 2px 6px #000}
+.marks{font:12px var(--mono);color:var(--dim);margin-top:9px;display:flex;flex-wrap:wrap;gap:4px 10px}
+.marks span b{color:var(--pencil2);font-weight:600}
+.toolbar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.toggle{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--dim);cursor:pointer}
+.toggle input{width:18px;height:18px;accent-color:var(--pencil)}
+.hint{color:var(--faint);font-size:12px;margin-top:8px}
+.empty{color:var(--dim);text-align:center;padding:40px 10px}
+.thinking{font:12px var(--mono);color:var(--pencil2)}
+footer{max-width:1240px;margin:16px auto 0;color:var(--faint);font-size:12px;text-align:center;letter-spacing:.06em}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 48 48" aria-hidden="true">
+      <rect x="3" y="17" width="42" height="14" rx="2" fill="#d9b17c"/>
+      <rect x="3" y="17" width="42" height="3" fill="#c99a60"/>
+      <rect x="21" y="13" width="3" height="22" fill="#ff9a3c"/>
+      <path d="M22.5 4 L28 12 L17 12 Z" fill="#ff9a3c"/>
+      <rect x="3" y="31" width="42" height="3" fill="#8a5f2e"/>
+    </svg>
+    <div>
+      <h1>K<span>e</span>rf</h1>
+      <div class="sub">Cut list optimizer · less waste, fewer boards</div>
+    </div>
+  </div>
+  <div class="units" role="group" aria-label="Units">
+    <button id="u-mm">mm</button><button id="u-in">inch</button>
+  </div>
+</header>
+
+<main>
+  <section>
+    <div class="card cuts">
+      <h2>Cuts you need <small id="pieceCount"></small></h2>
+      <div class="row hdr"><span></span><span>Label</span><span>Length</span><span>Qty</span><span></span></div>
+      <div id="cutRows"></div>
+      <div class="quick">
+        <input id="quick" placeholder='Quick add: 760 x4 shelf' autocomplete="off">
+        <button class="btn" id="quickAdd">Add</button>
+      </div>
+      <div class="btns">
+        <button class="btn" id="addCut">+ Cut</button>
+        <button class="btn" id="example">Example</button>
+        <button class="btn" id="clear">Clear</button>
+      </div>
+      <div class="hint" id="fmtHint"></div>
+    </div>
+
+    <div class="card stock">
+      <h2>Stock boards <small>blank qty = unlimited</small></h2>
+      <div class="row hdr"><span>Length</span><span>Qty</span><span>Cost</span><span></span></div>
+      <div id="stockRows"></div>
+      <div class="btns"><button class="btn" id="addStock">+ Stock length</button></div>
+    </div>
+
+    <div class="card">
+      <h2>Saw &amp; settings</h2>
+      <div class="settings">
+        <label>Kerf (blade width)<input id="kerf" inputmode="decimal"></label>
+        <label>End trim per board<input id="trim" inputmode="decimal"></label>
+      </div>
+      <div class="hint">Kerf is lost to the blade at every cut. End trim squares up rough or split board ends.</div>
+    </div>
+  </section>
+
+  <section class="card" id="results">
+    <div class="toolbar">
+      <h2 style="margin:0">Cutting plan</h2>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <label class="toggle"><input type="checkbox" id="showMarks" checked> Tape marks</label>
+        <span class="thinking" id="thinking"></span>
+        <button class="btn pri" id="harder">Optimize harder</button>
+      </div>
+    </div>
+    <div id="out"></div>
+  </section>
+</main>
+<footer>Tap a board once you've cut it · Plans are saved in this browser</footer>
+
+<script>
+"use strict";
+const PALETTE=["#ffb36b","#8fd3ff","#b6f28c","#ff9fb8","#d7b6ff","#ffe27a","#7ff0d0","#ffc4a1","#a9b8ff","#f5f5a0","#9fe6a8","#ffa3a3"];
+const $=id=>document.getElementById(id);
+
+/* ---------- units, parsing, formatting ---------- */
+function parseLen(str,unit){
+  if(str==null)return NaN;
+  let s=String(str).trim().toLowerCase().replace(/[″”]/g,'"').replace(/[′’]/g,"'");
+  if(!s)return NaN;
+  const m=s.match(/^(-?[\d.]+)\s*(mm|cm|m)$/);
+  if(m){const v=parseFloat(m[1]);const f={mm:1,cm:10,m:1000}[m[2]];return unit==="mm"?v*f:v*f/25.4;}
+  // feet/inch/fraction forms
+  let total=0,any=false;
+  const ft=s.match(/^(\d+(?:\.\d+)?)\s*(?:'|ft)\s*(.*)$/);
+  if(ft){total+=parseFloat(ft[1])*12;any=true;s=ft[2].trim();}
+  s=s.replace(/(?:"|in|inch|inches)$/,"").trim().replace(/-/g," ");
+  if(s){
+    const fr=s.match(/^(?:(\d+(?:\.\d+)?)\s+)?(\d+)\s*\/\s*(\d+)$/);
+    if(fr){const w=fr[1]?parseFloat(fr[1]):0;const d=parseFloat(fr[3]);if(!d)return NaN;total+=w+parseFloat(fr[2])/d;any=true;}
+    else if(/^\d*\.?\d+$/.test(s)){total+=parseFloat(s);any=true;}
+    else return NaN;
+  }
+  if(!any)return NaN;
+  const isImperialMarked=/['"]|ft|in/.test(String(str).toLowerCase());
+  if(unit==="mm"&&isImperialMarked)return total*25.4;
+  return total;
+}
+function gcd(a,b){return b?gcd(b,a%b):a}
+function fmt(v,unit){
+  if(!isFinite(v))return "–";
+  if(unit==="mm"){const r=Math.round(v*10)/10;return (Number.isInteger(r)?r:r.toFixed(1))+"";}
+  const neg=v<0;v=Math.abs(v);
+  let w=Math.floor(v),n=Math.round((v-w)*16);
+  if(n===16){w++;n=0}
+  let s=w?String(w):"";
+  if(n){const g=gcd(n,16);s+=(s?" ":"")+(n/g)+"/"+(16/g);}
+  if(!s)s="0";
+  return (neg?"-":"")+s+'"';
+}
+function fmtU(v){return fmt(v,state.unit)+(state.unit==="mm"?" mm":"")}
+
+/* ---------- state ---------- */
+const DEFAULT_MM={unit:"mm",kerf:"3",trim:"0",
+  stock:[{len:"2400",qty:"",cost:""},{len:"1800",qty:"",cost:""}],
+  cuts:[{label:"Side",len:"1800",qty:"2"},{label:"Shelf",len:"762",qty:"5"},{label:"Top",len:"800",qty:"1"},{label:"Kick",len:"762",qty:"2"},{label:"Cleat",len:"300",qty:"6"}],
+  done:{}};
+const DEFAULT_IN={unit:"in",kerf:"1/8",trim:"0",
+  stock:[{len:"96",qty:"",cost:"6.50"},{len:"72",qty:"",cost:"5.20"}],
+  cuts:[{label:"Leg",len:"29 1/4",qty:"4"},{label:"Apron long",len:"44 1/2",qty:"2"},{label:"Apron short",len:"20 1/2",qty:"2"},{label:"Stretcher",len:"38",qty:"1"},{label:"Slat",len:"22 3/4",qty:"6"}],
+  done:{}};
+let state;
+try{state=JSON.parse(localStorage.getItem("kerf.v1"))}catch(e){state=null}
+if(!state||!state.cuts||!state.stock)state=JSON.parse(JSON.stringify(DEFAULT_MM));
+if(!state.done)state.done={};
+function save(){try{localStorage.setItem("kerf.v1",JSON.stringify(state))}catch(e){}}
+
+/* ---------- input rendering ---------- */
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function renderInputs(){
+  $("u-mm").classList.toggle("on",state.unit==="mm");
+  $("u-in").classList.toggle("on",state.unit==="in");
+  $("kerf").value=state.kerf;$("trim").value=state.trim;
+  $("fmtHint").textContent=state.unit==="mm"
+    ?"Lengths in mm. You can also type 76cm, 1.2m or inches like 30\"."
+    :"Inches: 29 1/4, 29.25, 3' 6\", 2ft. Metric works too: 760mm.";
+  $("cutRows").innerHTML=state.cuts.map((c,i)=>`<div class="row" data-i="${i}">
+    <div class="sw" style="background:${PALETTE[i%PALETTE.length]}"></div>
+    <input data-k="label" value="${esc(c.label)}" placeholder="Part ${i+1}">
+    <input data-k="len" value="${esc(c.len)}" inputmode="decimal" placeholder="length">
+    <input data-k="qty" value="${esc(c.qty)}" inputmode="numeric" placeholder="1">
+    <button class="x" data-del="${i}" aria-label="Remove">×</button></div>`).join("");
+  $("stockRows").innerHTML=state.stock.map((s,i)=>`<div class="row" data-i="${i}">
+    <input data-k="len" value="${esc(s.len)}" inputmode="decimal" placeholder="length">
+    <input data-k="qty" value="${esc(s.qty)}" inputmode="numeric" placeholder="∞">
+    <input data-k="cost" value="${esc(s.cost)}" inputmode="decimal" placeholder="—">
+    <button class="x" data-del="${i}" aria-label="Remove">×</button></div>`).join("");
+  validate();
+}
+function validate(){
+  document.querySelectorAll("#cutRows .row,#stockRows .row").forEach(r=>{
+    r.querySelectorAll('input[data-k="len"]').forEach(inp=>{
+      const v=parseLen(inp.value,state.unit);inp.classList.toggle("err",inp.value.trim()!==""&&!(v>0));
+    });
+  });
+  ["kerf","trim"].forEach(id=>{const el=$(id);const v=el.value.trim()===""?0:parseLen(el.value,state.unit);el.classList.toggle("err",!(v>=0));});
+}
+function bindList(containerId,arr){
+  const el=$(containerId);
+  el.addEventListener("input",e=>{
+    const inp=e.target;const row=inp.closest(".row");if(!row||!inp.dataset.k)return;
+    state[arr][+row.dataset.i][inp.dataset.k]=inp.value;validate();changed();
+  });
+  el.addEventListener("click",e=>{
+    const b=e.target.closest("[data-del]");if(!b)return;
+    state[arr].splice(+b.dataset.del,1);renderInputs();changed();
+  });
+}
+bindList("cutRows","cuts");bindList("stockRows","stock");
+$("addCut").onclick=()=>{state.cuts.push({label:"",len:"",qty:"1"});renderInputs();const r=$("cutRows").lastElementChild;r&&r.querySelector('[data-k="len"]').focus();};
+$("addStock").onclick=()=>{state.stock.push({len:"",qty:"",cost:""});renderInputs();};
+$("clear").onclick=()=>{state.cuts=[{label:"",len:"",qty:"1"}];state.done={};renderInputs();changed();};
+$("example").onclick=()=>{const d=JSON.parse(JSON.stringify(state.unit==="mm"?DEFAULT_MM:DEFAULT_IN));state.cuts=d.cuts;state.stock=d.stock;state.kerf=d.kerf;state.trim=d.trim;state.done={};renderInputs();changed();};
+function quickAdd(){
+  const s=$("quick").value.trim();if(!s)return;
+  // "760 x4 shelf" | "4 x 760 shelf" | "4@760" | "760 shelf"
+  let m=s.match(/^(.+?)\s*[x×*@]\s*(\d+)\b\s*(.*)$/i),len,qty,label;
+  if(m&&parseLen(m[1],state.unit)>0){len=m[1];qty=m[2];label=m[3];}
+  else if((m=s.match(/^(\d+)\s*[x×*@]\s*([^a-z]+?)(?:\s+([a-z].*))?$/i))&&parseLen(m[2],state.unit)>0){qty=m[1];len=m[2];label=m[3]||"";}
+  else{const t=s.match(/^([\d.\/\s'"\-]+?(?:mm|cm|m|in|ft)?)\s*([a-z].*)?$/i);if(t&&parseLen(t[1],state.unit)>0){len=t[1];qty="1";label=t[2]||"";}}
+  if(!len){$("quick").classList.add("err");return;}
+  $("quick").classList.remove("err");
+  const blank=state.cuts.findIndex(c=>!c.len.trim());
+  const entry={label:(label||"").trim(),len:len.trim(),qty:String(qty)};
+  if(blank>=0)state.cuts[blank]=entry;else state.cuts.push(entry);
+  $("quick").value="";renderInputs();changed();
+}
+$("quickAdd").onclick=quickAdd;
+$("quick").addEventListener("keydown",e=>{if(e.key==="Enter")quickAdd();});
+$("quick").addEventListener("input",()=>$("quick").classList.remove("err"));
+["kerf","trim"].forEach(id=>$(id).addEventListener("input",e=>{state[id]=e.target.value;validate();changed();}));
+function setUnit(u){
+  if(u===state.unit)return;
+  const old=state.unit;
+  const conv=v=>{const x=parseLen(v,old);if(!(x>=0))return v;const mm=old==="mm"?x:x*25.4;const nv=u==="mm"?mm:mm/25.4;return u==="mm"?fmt(nv,"mm"):fmt(nv,"in").replace('"','');};
+  state.cuts.forEach(c=>c.len=conv(c.len));state.stock.forEach(s=>s.len=conv(s.len));
+  state.kerf=conv(state.kerf);state.trim=conv(state.trim);state.unit=u;state.done={};
+  renderInputs();changed();
+}
+$("u-mm").onclick=()=>setUnit("mm");$("u-in").onclick=()=>setUnit("in");
+$("showMarks").onchange=()=>renderResult(lastResult);
+
+/* ---------- optimizer ---------- */
+function readProblem(){
+  const u=state.unit;
+  const kerf=state.kerf.trim()===""?0:parseLen(state.kerf,u);
+  const trim=state.trim.trim()===""?0:parseLen(state.trim,u);
+  const pieces=[];
+  state.cuts.forEach((c,ci)=>{
+    const len=parseLen(c.len,u);let q=parseInt(c.qty,10);if(c.qty.trim()==="")q=1;
+    if(!(len>0)||!(q>0))return;q=Math.min(q,500);
+    for(let k=0;k<q;k++)pieces.push({len,ci,label:c.label.trim()||("Part "+(ci+1))});
+  });
+  const stocks=[];
+  state.stock.forEach((s,si)=>{
+    const len=parseLen(s.len,u);if(!(len>0))return;
+    const q=s.qty.trim()===""?Infinity:Math.max(0,parseInt(s.qty,10)||0);
+    const cost=parseFloat(s.cost);
+    stocks.push({si,len,qty:q,cost:isFinite(cost)&&cost>0?cost:null});
+  });
+  return {kerf:kerf>=0?kerf:0,trim:trim>=0?trim:0,pieces,stocks};
+}
+// Fill one board of usable length `use` greedily from `order` (indices into pieces, unplaced ones).
+function greedyFill(order,pieces,use,kerf){
+  let rem=use+kerf;const take=[];
+  for(let j=0;j<order.length;j++){const L=pieces[order[j]].len+kerf;if(L<=rem+1e-9){take.push(j);rem-=L;}}
+  return {take,used:use+kerf-rem};
+}
+function packOnce(order,P){
+  const {pieces,stocks,kerf,trim}=P;
+  const costMode=stocks.length>0&&stocks.every(s=>s.cost!=null);
+  const avail=stocks.map(s=>s.qty);
+  let remaining=order.slice();const boards=[];const unplaced=[];
+  while(remaining.length){
+    let best=null;
+    for(let s=0;s<stocks.length;s++){
+      if(avail[s]<=0)continue;
+      const use=stocks[s].len-2*trim;if(use<=0)continue;
+      const f=greedyFill(remaining,pieces,use,kerf);if(!f.take.length)continue;
+      const usedLen=f.used-kerf*0; // includes kerfs
+      const allIn=f.take.length===remaining.length;
+      // score: material utilisation (or per-cost). If everything left fits, prefer the cheapest/shortest board that holds it.
+      let score=costMode?usedLen/stocks[s].cost:usedLen/stocks[s].len;
+      if(allIn)score+=10-(costMode?stocks[s].cost/1e6:stocks[s].len/1e9);
+      if(!best||score>best.score)best={s,f,score};
+    }
+    if(!best){unplaced.push(...remaining.map(i=>pieces[i]));break;}
+    avail[best.s]--;
+    const takeSet=new Set(best.f.take);
+    const idx=best.f.take.map(j=>remaining[j]);
+    boards.push({s:best.s,items:idx.map(i=>pieces[i])});
+    remaining=remaining.filter((_,j)=>!takeSet.has(j));
+  }
+  return evaluate(boards,unplaced,P,costMode);
+}
+function evaluate(boards,unplaced,P,costMode){
+  const {stocks,kerf,trim}=P;
+  let stockLen=0,cost=0,partLen=0,bestOff=0;
+  for(const b of boards){
+    const st=stocks[b.s];stockLen+=st.len;if(costMode)cost+=st.cost;
+    const pl=b.items.reduce((a,p)=>a+p.len,0);partLen+=pl;
+    b.off=st.len-2*trim-pl-kerf*b.items.length; if(b.off<0)b.off=0;
+    if(b.off>bestOff)bestOff=b.off;
+  }
+  return {boards,unplaced,stockLen,cost,partLen,bestOff,costMode};
+}
+function better(a,b){
+  if(!b)return true;
+  if(a.unplaced.length!==b.unplaced.length)return a.unplaced.length<b.unplaced.length;
+  const ka=a.costMode?a.cost:a.stockLen,kb=b.costMode?b.cost:b.stockLen;
+  if(Math.abs(ka-kb)>1e-9)return ka<kb;
+  if(a.boards.length!==b.boards.length)return a.boards.length<b.boards.length;
+  return a.bestOff>b.bestOff+1e-9; // keep the most useful single offcut
+}
+function rng(seed){let s=seed>>>0||1;return()=>{s^=s<<13;s^=s>>>17;s^=s<<5;return (s>>>0)/4294967296;}}
+function optimize(P,ms){
+  const n=P.pieces.length;
+  const base=[...Array(n).keys()].sort((a,b)=>P.pieces[b].len-P.pieces[a].len||P.pieces[a].ci-P.pieces[b].ci);
+  let best=packOnce(base,P);
+  const t0=performance.now();const r=rng(n*7919+P.stocks.length*31+((performance.now()*1000)|0));
+  let it=0;
+  const lb=lowerBound(P);
+  while(performance.now()-t0<ms){
+    it++;
+    let ord;
+    const mode=it%3;
+    if(mode===0){ord=base.slice().sort((a,b)=>P.pieces[b].len*(1+(r()-.5)*.5)-P.pieces[a].len*(1+(r()-.5)*.5));}
+    else{ord=base.slice();const sw=1+Math.floor(r()*Math.max(1,n/3));for(let k=0;k<sw;k++){const i=Math.floor(r()*n),j=Math.min(n-1,i+1+Math.floor(r()*4));const t=ord[i];ord[i]=ord[j];ord[j]=t;}}
+    if(mode===2&&n>1){const i=Math.floor(r()*n);const t=ord.splice(i,1)[0];ord.unshift(t);}
+    const res=packOnce(ord,P);
+    if(better(res,best))best=res;
+    if(lb.single&&!best.unplaced.length&&best.boards.length<=lb.boards&&!best.costMode)break;
+  }
+  best.lb=lb;best.iters=it;
+  return best;
+}
+function lowerBound(P){
+  // simple bound when there is one unlimited stock length
+  const {stocks,pieces,kerf,trim}=P;
+  if(stocks.length!==1||stocks[0].qty!==Infinity)return {single:false};
+  const use=stocks[0].len-2*trim+kerf;if(use<=0)return {single:false};
+  const tot=pieces.reduce((a,p)=>a+p.len+kerf,0);
+  return {single:true,boards:Math.ceil(tot/use-1e-9)};
+}
+
+/* ---------- results ---------- */
+let lastResult=null,timer=null;
+function changed(){save();clearTimeout(timer);$("thinking").textContent="…";timer=setTimeout(()=>run(220),260);}
+function run(ms){
+  const P=readProblem();
+  if(!P.pieces.length){lastResult={empty:"Add the cuts you need on the left."};renderResult(lastResult);$("thinking").textContent="";return;}
+  if(!P.stocks.length){lastResult={empty:"Add at least one stock board length."};renderResult(lastResult);$("thinking").textContent="";return;}
+  const res=optimize(P,ms);res.P=P;
+  const key=JSON.stringify(res.boards.map(b=>[b.s,b.items.map(p=>p.ci)]));
+  if(lastResult&&lastResult.key!==key)state.done={};
+  res.key=key;lastResult=res;renderResult(res);
+  $("thinking").textContent=res.iters+" layouts tried";save();
+}
+$("harder").onclick=()=>{$("thinking").textContent="thinking…";setTimeout(()=>{const prev=lastResult;run(1600);if(prev&&prev.boards&&lastResult.boards&&!better(lastResult,prev)&&prev.key){/* keep previous if not better */lastResult=prev;renderResult(prev);}},30);};
+
+function renderResult(res){
+  const out=$("out");
+  if(!res){out.innerHTML="";return;}
+  if(res.empty){out.innerHTML=`<div class="empty">${res.empty}</div>`;return;}
+  const P=res.P,u=state.unit;
+  $("pieceCount").textContent=P.pieces.length+" piece"+(P.pieces.length===1?"":"s");
+  let h="";
+  if(res.unplaced.length){
+    const too=res.unplaced.filter(p=>!P.stocks.some(s=>s.len-2*P.trim>=p.len-1e-9));
+    h+=`<div class="warn">⚠ ${res.unplaced.length} piece${res.unplaced.length>1?"s":""} couldn't be placed${too.length?` — ${too.length} longer than any stock board`:" — not enough stock boards"}: `+
+      [...new Set(res.unplaced.map(p=>p.label+" "+fmtU(p.len)))].join(", ")+`</div>`;
+  }
+  const eff=res.stockLen?res.partLen/res.stockLen:0;
+  const counts={};res.boards.forEach(b=>counts[b.s]=(counts[b.s]||0)+1);
+  const opt=res.lb&&res.lb.single&&!res.unplaced.length&&res.boards.length<=res.lb.boards;
+  h+=`<div class="stats">
+    <div class="stat hl"><b>${res.boards.length}${opt?'<span class="badge">OPTIMAL</span>':''}</b><span>boards</span></div>
+    <div class="stat"><b>${(eff*100).toFixed(1)}%</b><span>yield</span></div>
+    <div class="stat"><b>${fmt(res.stockLen-res.partLen,u)}</b><span>waste${u==="mm"?" mm":""}</span></div>
+    ${res.costMode?`<div class="stat"><b>${res.cost.toFixed(2)}</b><span>stock cost</span></div>`:""}
+    <div class="stat"><b>${fmt(res.bestOff,u)}</b><span>best offcut</span></div>
+  </div><div class="eff"><i style="width:${(eff*100).toFixed(1)}%"></i></div>`;
+  h+=`<div class="hint" style="margin:-6px 0 12px">Buy: `+Object.keys(counts).map(s=>`<b style="color:var(--ink)">${counts[s]} × ${fmtU(P.stocks[s].len)}</b>`).join(" + ")+`</div>`;
+  // group identical boards
+  const groups=[];const gi={};
+  res.boards.forEach(b=>{
+    const items=b.items.slice().sort((x,y)=>y.len-x.len||x.ci-y.ci);
+    const key=b.s+"|"+items.map(p=>p.ci+":"+p.len).join(",");
+    if(gi[key]==null){gi[key]=groups.length;groups.push({b:{...b,items},n:0,key});}
+    groups[gi[key]].n++;
+  });
+  const showMarks=$("showMarks").checked;
+  groups.forEach((g,idx)=>{
+    const st=P.stocks[g.b.s];const L=st.len;const pct=v=>(v/L*100)+"%";
+    let segs="",pos=0,marks=[];
+    if(P.trim>0){segs+=`<div class="seg t" style="width:${pct(P.trim)}"></div>`;pos=P.trim;}
+    g.b.items.forEach((p,i)=>{
+      const w=p.len/L;const narrow=w<0.075;
+      segs+=`<div class="seg p" style="width:${pct(p.len)};background:${PALETTE[p.ci%PALETTE.length]}" title="${esc(p.label)} ${fmtU(p.len)}">${narrow?"":`${fmt(p.len,u)}<em>${esc(p.label)}</em>`}</div>`;
+      pos+=p.len;marks.push({at:pos,label:p.label});
+      if(P.kerf>0){segs+=`<div class="seg k" style="width:max(1px,${pct(P.kerf)})"></div>`;pos+=P.kerf;}
+    });
+    const offW=Math.max(0,L-pos);
+    if(offW>0)segs+=`<div class="seg w" style="flex:1">${offW/L>0.09?`${fmt(g.b.off,u)}<em>offcut</em>`:""}</div>`;
+    const done=state.done[g.key];
+    h+=`<div class="board${done?" done":""}" data-key="${esc(g.key)}">
+      <div class="bhead"><span><b>Board ${idx+1}</b> · ${fmtU(L)}${st.cost!=null?` · ${st.cost.toFixed(2)}`:""}${g.n>1?` <span class="mult">× ${g.n}</span>`:""}</span><span>offcut ${fmtU(g.b.off)}</span></div>
+      <div class="plank">${segs}</div>
+      ${showMarks?`<div class="marks">${P.trim>0?`<span>trim <b>${fmt(P.trim,u)}</b></span>`:""}${marks.map(m=>`<span>✂ <b>${fmt(m.at,u)}</b></span>`).join("")}</div>`:""}
+    </div>`;
+  });
+  if(showMarks)h+=`<div class="hint">✂ marks are measured from the board's left end to each cut line, assuming you cut on the waste side and re-measure nothing. Marks shift by the kerf after every cut.</div>`;
+  out.innerHTML=h;
+}
+$("out").addEventListener("click",e=>{
+  const b=e.target.closest(".board");if(!b)return;
+  const k=b.dataset.key;state.done[k]=!state.done[k];if(!state.done[k])delete state.done[k];
+  b.classList.toggle("done",!!state.done[k]);save();
+});
+
+renderInputs();run(220);
+</script>
+</body>
+</html>
+
+</body></html>

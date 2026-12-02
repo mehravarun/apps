@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://mehravarun.github.io/apps/</loc><lastmod>2026-11-26</lastmod></url>
+  <url><loc>https://mehravarun.github.io/apps/</loc><lastmod>2026-12-02</lastmod></url>
+  <url><loc>https://mehravarun.github.io/apps/hexwire/</loc><lastmod>2026-12-02</lastmod></url>
+  <url><loc>https://mehravarun.github.io/apps/glyphstair/</loc><lastmod>2026-12-01</lastmod></url>
+  <url><loc>https://mehravarun.github.io/apps/undula/</loc><lastmod>2026-11-30</lastmod></url>
+  <url><loc>https://mehravarun.github.io/apps/sumi/</loc><lastmod>2026-11-29</lastmod></url>
+  <url><loc>https://mehravarun.github.io/apps/kerf/</loc><lastmod>2026-11-28</lastmod></url>
+  <url><loc>https://mehravarun.github.io/apps/grainfall/</loc><lastmod>2026-11-27</lastmod></url>
   <url><loc>https://mehravarun.github.io/apps/dahdit/</loc><lastmod>2026-11-26</lastmod></url>
   <url><loc>https://mehravarun.github.io/apps/heliograph/</loc><lastmod>2026-11-25</lastmod></url>
   <url><loc>https://mehravarun.github.io/apps/orbiscribe/</loc><lastmod>2026-11-24</lastmod></url>

@@ -279,5 +279,157 @@
    "Type text in Translate and press Play to hear it.",
    "Adjust speed, tone and volume in Settings."
   ]
+ },
+ {
+  "slug": "grainfall",
+  "name": "Grainfall",
+  "tagline": "Falling-sand sandbox: pour sand, water, oil, lava, acid and plants and watch them react",
+  "meta_description": "Free falling sand game in your browser. Pour sand, water, oil, lava, acid, plants and black powder, and watch them burn, melt, grow and explode.",
+  "category": "Simulation",
+  "keywords": [
+   "falling sand game",
+   "sand simulation",
+   "powder game",
+   "particle sandbox",
+   "physics sandbox",
+   "pixel simulation"
+  ],
+  "date": "2026-11-27",
+  "accent": "#e0a458",
+  "description": "Grainfall is a falling-sand sandbox, the kind of pixel-physics toy that's hard to put down. Every grain on the screen follows a few simple rules, and from those rules come avalanches, floods, fires and chemical chaos.\n\nPick an element and drag to pour it. Sand piles into dunes, water flows and finds its level, oil floats on water and burns, and lava melts sand and boils water into steam. Acid eats through almost anything, plants creep along water, and black powder explodes when fire reaches it. Mix them and see what happens: build a dam and break it, set an oil slick alight, or grow a garden and flood it.\n\nUse the brush size and rain options to paint broad strokes or let elements fall from the sky, pause to set up a scene, or start from a ready-made scene. It runs smoothly on phones and desktops, right in your browser.",
+  "how_to": [
+   "Choose an element from the palette.",
+   "Drag on the canvas to pour it, or switch on Rain.",
+   "Mix elements to see them burn, melt, grow or explode.",
+   "Use Pause to build a scene, then let it run.",
+   "Pick a ready-made Scene or press Clear to start over."
+  ]
+ },
+ {
+  "slug": "kerf",
+  "name": "Kerf",
+  "tagline": "Cut list optimizer: pack your cuts onto stock boards with blade kerf, minimising waste and cost",
+  "meta_description": "Free cut list optimizer for woodworking. Enter the cuts you need and your stock boards, and get a cutting plan with minimal waste, cost and tape-measure marks.",
+  "category": "Tools",
+  "keywords": [
+   "cut list optimizer",
+   "board cutting calculator",
+   "lumber cut calculator",
+   "woodworking cut list",
+   "linear cutting optimization",
+   "kerf calculator"
+  ],
+  "date": "2026-11-28",
+  "accent": "#c2703d",
+  "description": "Kerf works out the best way to cut the pieces you need from the boards you have. It's for woodworkers, DIYers, carpenters and anyone cutting pipe, rail or trim to length.\n\nList the cuts you need (label, length and quantity) and the stock lengths you can buy, with their cost. Kerf accounts for the width of the saw blade lost at every cut, plus any end trim to square up rough board ends, then packs the cuts onto the fewest, cheapest boards it can. Press Optimize harder for an even tighter plan.\n\nThe cutting plan shows each board with its pieces laid out and the leftover offcut, along with total waste and cost. Tape marks give the running measurements to mark on each board, so you can cut straight from the screen. Tap a board once you've cut it to tick it off. It works in millimetres or inches, and your plans are saved in your browser.",
+  "how_to": [
+   "Choose mm or inches.",
+   "Add the cuts you need with their lengths and quantities.",
+   "Add the stock board lengths you can buy, with cost if you like.",
+   "Set the blade kerf and end trim.",
+   "Follow the cutting plan and tape marks, ticking boards off as you cut."
+  ]
+ },
+ {
+  "slug": "sumi",
+  "name": "Sumi",
+  "tagline": "Nonogram (picross) puzzles in ink-on-paper style, each with a unique logic-solvable answer, plus a daily puzzle",
+  "meta_description": "Free nonogram puzzles (picross, griddlers) in your browser: 5×5, 10×10 and 15×15 boards, a daily puzzle, hints, and every puzzle solvable by logic alone.",
+  "category": "Games",
+  "keywords": [
+   "nonogram",
+   "picross",
+   "griddlers",
+   "hanjie",
+   "logic puzzle",
+   "daily puzzle",
+   "paint by numbers puzzle"
+  ],
+  "date": "2026-11-29",
+  "accent": "#2b2b2b",
+  "description": "Sumi is a calm, ink-on-paper take on nonograms, the logic puzzles also known as picross, griddlers or hanjie. Numbers beside each row and column tell you the runs of inked squares in that line, in order. Work out which squares must be filled and which must be blank, and a hidden picture appears.\n\nEvery puzzle is generated fresh and checked to have exactly one solution that can be reached by logic alone, so you never have to guess. Choose a quick 5×5, a classic 10×10 or a challenging 15×15. There's also a daily puzzle, the same for everyone each day.\n\nTap or drag to ink squares, and switch to the ✕ tool (or right-click) to mark squares you know are blank. Undo and Hint help when you're stuck, and Check shows any mistakes. The timer tracks how long each puzzle takes. Sumi works on phones and desktops with no account.",
+  "how_to": [
+   "Pick a size, or Daily for today's puzzle.",
+   "Read the clues: each number is a run of inked squares, in order.",
+   "Tap or drag to ink squares, and use ✕ to mark blanks.",
+   "Use Hint or Check if you're stuck.",
+   "Complete the grid to reveal the picture."
+  ]
+ },
+ {
+  "slug": "undula",
+  "name": "Undula",
+  "tagline": "Interactive ripple tank: drop wave sources, draw walls and lenses, and watch interference, diffraction and Doppler",
+  "meta_description": "Free online ripple tank wave simulator. Explore interference, diffraction, refraction, the Doppler effect and beam steering with sources, walls and glass.",
+  "category": "Science",
+  "keywords": [
+   "ripple tank simulation",
+   "wave interference simulator",
+   "double slit",
+   "diffraction",
+   "Doppler effect",
+   "phased array beam steering",
+   "physics simulation"
+  ],
+  "date": "2026-11-30",
+  "accent": "#3aa8c1",
+  "description": "Undula is a live, two-dimensional ripple tank, the classic physics-classroom demo, running in your browser. Tap to drop a wave source and watch circular ripples spread across the water. Add a second source and you'll see interference: bright bands where waves add up and calm lines where they cancel.\n\nDraw walls to make slits and barriers, and watch waves bend around edges (diffraction) or squeeze through a double slit. Paint in glass, where waves travel more slowly, to see refraction and build lenses. Drag a source while it runs to see the Doppler effect, with waves bunching up ahead and stretching out behind. Line up several sources and use Beam steer to point the combined beam, the same idea behind phased-array antennas and ultrasound.\n\nReady-made scenes set up the classic experiments in one tap. You can change the wavelength and speed, pause, and switch between showing the wave itself and its intensity. It's ideal for students, teachers and anyone curious about how waves behave.",
+  "how_to": [
+   "Tap the tank to drop a wave source; drag to move it.",
+   "Pick a tool to draw walls or glass.",
+   "Try a Scene such as the double slit.",
+   "Adjust Wavelength, Speed and Beam steer.",
+   "Switch View between Wave and Intensity."
+  ]
+ },
+ {
+  "slug": "glyphstair",
+  "name": "Glyphstair",
+  "tagline": "Fluid type scale generator: base sizes and musical ratios for small and large screens, with CSS clamp() output",
+  "meta_description": "Free fluid type scale calculator. Choose base sizes and ratios for mobile and desktop, preview a live specimen, and copy responsive CSS clamp() font sizes.",
+  "category": "Design",
+  "keywords": [
+   "fluid type scale",
+   "type scale generator",
+   "CSS clamp calculator",
+   "responsive typography",
+   "modular scale",
+   "font size scale"
+  ],
+  "date": "2026-12-01",
+  "accent": "#6b5bd6",
+  "description": "Glyphstair builds a fluid type scale: a set of font sizes for headings and body text that grow smoothly from small screens to large ones. It's for web designers and front-end developers who want typography that looks right on every device without a pile of breakpoints.\n\nChoose the viewport range, a base font size for small and large screens, and a ratio for each. Ratios such as the minor third or perfect fourth come from musical intervals and give a pleasing rhythm between sizes. Glyphstair then calculates every step above and below the base and turns each into a CSS clamp() value that scales fluidly between your two screen sizes.\n\nA live specimen previews the scale with your chosen typefaces at any width, with optional line-height and rhythm-grid guides. The staircase and fluid-curve charts show how each size changes. When you're happy, copy the CSS custom properties straight into your project.",
+  "how_to": [
+   "Set the small and large viewport widths.",
+   "Choose a base size and a ratio for each screen size.",
+   "Set how many steps you want above and below the base.",
+   "Preview the specimen at different widths.",
+   "Copy the CSS clamp() values from the Code tab."
+  ]
+ },
+ {
+  "slug": "hexwire",
+  "name": "Hexwire",
+  "tagline": "Play the board game Hex against a Monte Carlo tree search AI or a friend, on 7×7 to 11×11 boards",
+  "meta_description": "Play Hex online free against a computer AI or a friend. Connect your two sides of the board on 7×7, 9×9 or 11×11 boards with easy, medium and hard AI.",
+  "category": "Games",
+  "keywords": [
+   "Hex board game",
+   "play Hex online",
+   "connection game",
+   "strategy board game",
+   "Monte Carlo tree search",
+   "abstract strategy game"
+  ],
+  "date": "2026-12-02",
+  "accent": "#e14b4b",
+  "description": "Hexwire brings Hex, the classic connection game, to your browser. Two players take turns claiming hexagons on a diamond-shaped board. Red tries to link the top and bottom edges, and Blue tries to link left and right. The rules take a minute to learn, but the strategy runs deep, and a draw is mathematically impossible: someone always wins.\n\nPlay against the computer or pass the device to a friend. The AI uses Monte Carlo tree search: for every move it considers, it plays out thousands of random games and favours the moves that win most often. Choose Easy, Medium or Hard to set how much thinking it does.\n\nBoards come in 7×7 for quick games, 9×9, and the standard 11×11. A balance bar shows who the AI thinks is ahead, and Undo and Hint are there when you need them. The score is kept across games. It's a great introduction to one of the most elegant strategy games ever invented.",
+  "how_to": [
+   "Choose Computer or Friend, your colour, strength and board size.",
+   "Red connects top to bottom; Blue connects left to right.",
+   "Tap an empty hexagon to claim it.",
+   "Use Hint or Undo if you need them.",
+   "Complete a chain across the board to win."
+  ]
  }
 ]

@@ -1,0 +1,394 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Undula — Ripple Tank</title>
+<style>
+:root{
+  --bg:#03101a; --ink:#d8f3f0; --dim:#7fa3a6; --acc:#4de2d0; --amber:#ffb454;
+  --glass:rgba(8,28,38,.72); --line:rgba(120,220,210,.18);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--ink);overflow:hidden;
+  font:14px/1.35 ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+#stage{position:fixed;inset:0}
+canvas#c{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+.top{position:fixed;left:0;right:0;top:0;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;
+  padding:calc(12px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 0 calc(14px + env(safe-area-inset-left));pointer-events:none}
+.brand{pointer-events:auto}
+.brand h1{font:italic 600 26px/1 Georgia,"Iowan Old Style","Palatino Linotype",serif;letter-spacing:.02em;
+  background:linear-gradient(90deg,var(--acc),#9ff6ea 45%,var(--amber));-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand p{color:var(--dim);font-size:11px;letter-spacing:.18em;text-transform:uppercase;margin-top:4px}
+.readout{pointer-events:auto;background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:7px 10px;
+  font:12px/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:var(--dim);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);text-align:right}
+.readout b{color:var(--ink);font-weight:600}
+.panel{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));
+  width:min(760px,calc(100% - 20px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+  background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:10px 12px;
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 10px 40px rgba(0,0,0,.45);transition:transform .25s}
+.panel.hidden{transform:translate(-50%,calc(100% - 34px))}
+.grip{display:flex;justify-content:center;margin:-4px 0 6px}
+.grip button{background:none;border:0;color:var(--dim);font-size:11px;letter-spacing:.2em;text-transform:uppercase;padding:2px 14px;cursor:pointer}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.row+.row{margin-top:8px}
+.lbl{color:var(--dim);font-size:10px;letter-spacing:.16em;text-transform:uppercase;min-width:54px}
+.seg{display:flex;gap:4px;flex-wrap:wrap;flex:1}
+.btn{appearance:none;border:1px solid var(--line);background:rgba(255,255,255,.03);color:var(--ink);
+  border-radius:10px;padding:7px 10px;font:inherit;font-size:13px;cursor:pointer;min-height:34px;transition:background .15s,border-color .15s}
+.btn:hover{border-color:rgba(77,226,208,.45)}
+.btn.on{background:rgba(77,226,208,.16);border-color:var(--acc);color:#eafffb}
+.btn.warm.on{background:rgba(255,180,84,.16);border-color:var(--amber)}
+.btn .k{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:0}
+.sliders{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 14px;flex:1}
+.sl{display:flex;flex-direction:column;gap:3px;min-width:0}
+.sl span{display:flex;justify-content:space-between;color:var(--dim);font-size:10px;letter-spacing:.12em;text-transform:uppercase}
+.sl span i{font-style:normal;color:var(--ink);font-family:ui-monospace,Menlo,monospace;letter-spacing:0}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:26px;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--acc),var(--amber))}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--acc),var(--amber))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#eafffb;margin-top:-7px;border:3px solid #0c2c33}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#eafffb;border:3px solid #0c2c33}
+.hint{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);pointer-events:none;text-align:center;
+  color:var(--ink);opacity:0;transition:opacity .6s;font-size:13px;background:rgba(3,16,26,.6);padding:8px 14px;border-radius:20px;border:1px solid var(--line);max-width:86vw}
+.hint.show{opacity:1}
+@media (max-width:560px){
+  .sliders{grid-template-columns:1fr 1fr}
+  .lbl{min-width:100%;margin-bottom:-2px}
+  .btn{padding:6px 8px;font-size:12px}
+  .brand h1{font-size:22px}
+  .readout{font-size:11px}
+}
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="c"></canvas></div>
+
+<div class="top">
+  <div class="brand"><h1>Undula</h1><p>ripple tank</p></div>
+  <div class="readout" id="ro"></div>
+</div>
+
+<div class="hint" id="hint">Tap to drop a source · drag to move it · pick a tool to draw walls or glass</div>
+
+<div class="panel" id="panel">
+  <div class="grip"><button id="grip" aria-label="Toggle controls">▾ controls</button></div>
+  <div class="row"><div class="lbl">Scenes</div>
+    <div class="seg" id="scenes"></div>
+  </div>
+  <div class="row"><div class="lbl">Tool</div>
+    <div class="seg" id="tools"></div>
+  </div>
+  <div class="row"><div class="lbl">Tune</div>
+    <div class="sliders">
+      <label class="sl"><span>Wavelength <i id="vLam"></i></span><input id="sLam" type="range" min="8" max="48" step="1" value="20"></label>
+      <label class="sl"><span>Beam steer <i id="vSteer"></i></span><input id="sSteer" type="range" min="-180" max="180" step="5" value="0"></label>
+      <label class="sl"><span>Speed <i id="vSpd"></i></span><input id="sSpd" type="range" min="1" max="6" step="1" value="3"></label>
+    </div>
+  </div>
+  <div class="row"><div class="lbl">View</div>
+    <div class="seg">
+      <button class="btn on" id="mWave">Wave</button>
+      <button class="btn warm" id="mEnergy">Intensity</button>
+      <button class="btn" id="bPause">Pause</button>
+      <button class="btn" id="bCalm">Calm water</button>
+      <button class="btn" id="bClear">Empty tank</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(()=>{
+"use strict";
+const cv=document.getElementById('c'), ctx=cv.getContext('2d');
+const off=document.createElement('canvas'), octx=off.getContext('2d');
+const K=0.45;            // (c dt/dx)^2 in open water, c = sqrt(K) cells/step
+const C=Math.sqrt(K);
+const GLASS=0.36;        // relative K inside glass -> speed ratio 0.6 (n ≈ 1.67)
+const SPONGE=18;
+
+let cols=0, rows=0, N=0;
+let u, up, kmap, wall, glass, damp, energy, img;
+let sources=[];          // {kind:'point'|'line', x,y, x2,y2, vx, vy}
+let lambda=20, steerDeg=0, speed=3, mode='wave', paused=false, tool='source', t=0;
+
+// ---------- grid ----------
+function alloc(nc,nr){
+  const oldW=wall, oldG=glass, oc=cols, or=rows;
+  cols=nc; rows=nr; N=cols*rows;
+  u=new Float32Array(N); up=new Float32Array(N); energy=new Float32Array(N);
+  kmap=new Float32Array(N); damp=new Float32Array(N);
+  wall=new Uint8Array(N); glass=new Uint8Array(N);
+  if(oldW){ // resample old masks
+    for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
+      const sx=Math.min(oc-1,Math.floor(x*oc/cols)), sy=Math.min(or-1,Math.floor(y*or/rows));
+      wall[y*cols+x]=oldW[sy*oc+sx]; glass[y*cols+x]=oldG[sy*oc+sx];
+    }
+    for(const s of sources){ s.x*=cols/oc; s.y*=rows/or; if(s.kind==='line'){s.x2*=cols/oc; s.y2*=rows/or;} }
+  }
+  for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
+    const d=Math.min(x,y,cols-1-x,rows-1-y);
+    let f=1; if(d<SPONGE){const q=(SPONGE-d)/SPONGE; f=1-0.11*q*q;}
+    damp[y*cols+x]=f;
+  }
+  off.width=cols; off.height=rows; img=octx.createImageData(cols,rows);
+  rebuildK();
+}
+function rebuildK(){ for(let i=0;i<N;i++) kmap[i]= wall[i]?0: (glass[i]?K*GLASS:K); }
+
+function resize(){
+  const dpr=Math.min(2,window.devicePixelRatio||1);
+  const w=cv.clientWidth, h=cv.clientHeight;
+  cv.width=Math.round(w*dpr); cv.height=Math.round(h*dpr);
+  const target=window.innerWidth<600?52000:78000;
+  const nc=Math.max(80,Math.round(Math.sqrt(target*w/h))), nr=Math.max(60,Math.round(nc*h/w));
+  if(nc!==cols||nr!==rows){ const first=!wall; alloc(nc,nr); if(first) loadScene('Double slit'); }
+}
+
+// ---------- physics ----------
+function step(){
+  const nu=up; // reuse as next buffer
+  for(let y=1;y<rows-1;y++){
+    let i=y*cols+1;
+    for(let x=1;x<cols-1;x++,i++){
+      const k=kmap[i];
+      if(k===0){nu[i]=0;continue;}
+      const lap=u[i-1]+u[i+1]+u[i-cols]+u[i+cols]-4*u[i];
+      nu[i]=(2*u[i]-up[i]+k*lap)*damp[i];
+    }
+  }
+  up=u; u=nu;
+  drive();
+  t++;
+  if(mode==='energy'){ for(let i=0;i<N;i++){const v=u[i]; energy[i]+= (v*v-energy[i])*0.02;} }
+}
+function drive(){
+  const w=2*Math.PI*C/lambda, ramp=Math.min(1,t/90), A=1.0*ramp;
+  const dphi=steerDeg*Math.PI/180; let pi=0;
+  for(const s of sources){
+    if(s.kind==='point'){
+      if(s.vx||s.vy){
+        s.x+=s.vx; s.y+=s.vy;
+        if(s.x<SPONGE+4||s.x>cols-SPONGE-4){s.vx=-s.vx;}
+        if(s.y<SPONGE+4||s.y>rows-SPONGE-4){s.vy=-s.vy;}
+      }
+      const v=A*Math.sin(w*t - pi*dphi); pi++;
+      const xi=Math.round(s.x), yi=Math.round(s.y);
+      if(xi>0&&yi>0&&xi<cols-1&&yi<rows-1&&!wall[yi*cols+xi]) u[yi*cols+xi]=v;
+    }else{
+      const v=A*0.6*Math.sin(w*t);
+      const n=Math.ceil(Math.hypot(s.x2-s.x,s.y2-s.y));
+      for(let j=0;j<=n;j++){
+        const xi=Math.round(s.x+(s.x2-s.x)*j/n), yi=Math.round(s.y+(s.y2-s.y)*j/n);
+        if(xi>0&&yi>0&&xi<cols-1&&yi<rows-1&&!wall[yi*cols+xi]) u[yi*cols+xi]=v;
+      }
+    }
+  }
+}
+
+// ---------- colour ----------
+const LUTW=new Uint8Array(512*3), LUTE=new Uint8Array(256*3);
+(function(){
+  const mix=(a,b,f)=>a+(b-a)*f;
+  const stopsW=[[-1,[150,245,255]],[-.55,[20,150,200]],[-.15,[6,40,70]],[0,[3,16,26]],[.15,[60,30,12]],[.55,[230,120,40]],[1,[255,236,170]]];
+  const stopsE=[[0,[3,16,26]],[.25,[20,55,95]],[.5,[40,170,180]],[.75,[255,180,84]],[1,[255,250,225]]];
+  function fill(lut,n,stops,lo,hi){
+    for(let i=0;i<n;i++){
+      const v=lo+(hi-lo)*i/(n-1); let k=0; while(k<stops.length-2&&v>stops[k+1][0])k++;
+      const [a,ca]=stops[k],[b,cb]=stops[k+1], f=Math.max(0,Math.min(1,(v-a)/(b-a)));
+      for(let c=0;c<3;c++) lut[i*3+c]=Math.round(mix(ca[c],cb[c],f));
+    }
+  }
+  fill(LUTW,512,stopsW,-1,1); fill(LUTE,256,stopsE,0,1);
+})();
+
+function render(){
+  const d=img.data;
+  if(mode==='wave'){
+    for(let i=0,p=0;i<N;i++,p+=4){
+      if(wall[i]){d[p]=196;d[p+1]=214;d[p+2]=210;d[p+3]=255;continue;}
+      let v=u[i]*1.6; v=v>1?1:v<-1?-1:v;
+      const q=((v+1)*255.5)|0; let r=LUTW[q*3],g=LUTW[q*3+1],b=LUTW[q*3+2];
+      if(glass[i]){r=r*.7+60;g=g*.7+40;b=b*.7+90;}
+      d[p]=r;d[p+1]=g;d[p+2]=b;d[p+3]=255;
+    }
+  }else{
+    for(let i=0,p=0;i<N;i++,p+=4){
+      if(wall[i]){d[p]=196;d[p+1]=214;d[p+2]=210;d[p+3]=255;continue;}
+      let v=Math.sqrt(energy[i])*2.2; v=v>1?1:v;
+      const q=(v*255)|0; let r=LUTE[q*3],g=LUTE[q*3+1],b=LUTE[q*3+2];
+      if(glass[i]){r=r*.7+60;g=g*.7+40;b=b*.7+90;}
+      d[p]=r;d[p+1]=g;d[p+2]=b;d[p+3]=255;
+    }
+  }
+  octx.putImageData(img,0,0);
+  ctx.imageSmoothingEnabled=true; ctx.imageSmoothingQuality='high';
+  ctx.drawImage(off,0,0,cv.width,cv.height);
+  // markers
+  const sx=cv.width/cols, sy=cv.height/rows, pulse=0.5+0.5*Math.sin(t*0.08);
+  ctx.lineWidth=Math.max(1.5,sx*0.5);
+  for(const s of sources){
+    if(s.kind==='point'){
+      const X=s.x*sx,Y=s.y*sy,R=Math.max(6,sx*2.4);
+      ctx.strokeStyle=`rgba(234,255,251,${0.55+0.4*pulse})`;
+      ctx.beginPath();ctx.arc(X,Y,R,0,7);ctx.stroke();
+      ctx.fillStyle='#eafffb';ctx.beginPath();ctx.arc(X,Y,R*0.32,0,7);ctx.fill();
+    }else{
+      ctx.strokeStyle=`rgba(234,255,251,${0.35+0.3*pulse})`;ctx.setLineDash([4*sx,3*sx]);
+      ctx.beginPath();ctx.moveTo(s.x*sx,s.y*sy);ctx.lineTo(s.x2*sx,s.y2*sy);ctx.stroke();ctx.setLineDash([]);
+    }
+  }
+}
+
+// ---------- scenes ----------
+function clearAll(){ wall.fill(0); glass.fill(0); sources=[]; calm(); rebuildK(); }
+function calm(){ u.fill(0); up.fill(0); energy.fill(0); t=0; }
+function fillRect(mask,x0,y0,x1,y1){
+  x0=Math.max(0,Math.round(x0));y0=Math.max(0,Math.round(y0));x1=Math.min(cols-1,Math.round(x1));y1=Math.min(rows-1,Math.round(y1));
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)mask[y*cols+x]=1;
+}
+function barrier(xf,gaps){ // vertical wall at fraction xf with gaps [[centerY, halfWidth]]
+  const x=Math.round(cols*xf);
+  for(let y=0;y<rows;y++){
+    let open=false; for(const [c,h] of gaps) if(Math.abs(y-c)<=h) open=true;
+    if(!open){wall[y*cols+x]=1;wall[y*cols+x+1]=1;}
+  }
+}
+function planeWave(xf){ sources.push({kind:'line',x:cols*xf,y:SPONGE*0.6,x2:cols*xf,y2:rows-SPONGE*0.6}); }
+
+const SCENES={
+  'Two sources':()=>{ const sep=lambda*2.2;
+    sources.push({kind:'point',x:cols/2-sep/2,y:rows*0.5,vx:0,vy:0},{kind:'point',x:cols/2+sep/2,y:rows*0.5,vx:0,vy:0}); },
+  'Double slit':()=>{ planeWave(0.12); const c=rows/2, d=lambda*1.6;
+    barrier(0.32,[[c-d/2,Math.max(2,lambda*0.22)],[c+d/2,Math.max(2,lambda*0.22)]]); },
+  'Single slit':()=>{ planeWave(0.12); barrier(0.34,[[rows/2,lambda*1.1]]); },
+  'Doppler':()=>{ sources.push({kind:'point',x:cols*0.3,y:rows*0.5,vx:C*0.55,vy:0}); },
+  'Lens':()=>{ planeWave(0.1);
+    const cx=cols*0.36, cy=rows/2, H=Math.min(rows*0.38,cols*0.3), R=H*1.35, off=Math.sqrt(R*R-H*H);
+    for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
+      if(Math.hypot(x-(cx-off),y-cy)<R && Math.hypot(x-(cx+off),y-cy)<R) glass[y*cols+x]=1;
+    } },
+  'Phased array':()=>{ const n=8, sp=lambda/2, x=cols*0.16;
+    for(let i=0;i<n;i++) sources.push({kind:'point',x,y:rows/2+(i-(n-1)/2)*sp,vx:0,vy:0});
+    setSteer(60); },
+  'Dish':()=>{ // parabolic reflector x = a*y^2 opening right, focus at x0+1/(4a)
+    const cy=rows/2, H=rows*0.4, x0=cols*0.14, a=(cols*0.16)/(H*H);
+    for(let y=Math.round(cy-H);y<=Math.round(cy+H);y++){
+      const x=x0+a*(y-cy)*(y-cy); fillRect(wall,x,y,x+2,y);
+    }
+    sources.push({kind:'point',x:x0+1/(4*a),y:cy,vx:0,vy:0}); },
+};
+function loadScene(name){
+  clearAll(); if(name!=='Phased array') setSteer(0);
+  SCENES[name](); rebuildK();
+  document.querySelectorAll('#scenes .btn').forEach(b=>b.classList.toggle('on',b.textContent===name));
+}
+
+// ---------- UI ----------
+const $=id=>document.getElementById(id);
+const scenesEl=$('scenes');
+for(const name of Object.keys(SCENES)){
+  const b=document.createElement('button'); b.className='btn'; b.textContent=name;
+  b.onclick=()=>loadScene(name); scenesEl.appendChild(b);
+}
+const TOOLS=[['source','Source','#eafffb'],['wall','Wall','#c4d6d2'],['glass','Glass','#a98be0'],['drop','Splash','#ffb454'],['erase','Erase','#ff6b6b']];
+const toolsEl=$('tools');
+for(const [id,label,col] of TOOLS){
+  const b=document.createElement('button'); b.className='btn'+(id===tool?' on':''); b.dataset.t=id;
+  b.innerHTML=`<span class="k" style="background:${col}"></span>${label}`;
+  b.onclick=()=>{tool=id;toolsEl.querySelectorAll('.btn').forEach(x=>x.classList.toggle('on',x.dataset.t===id));};
+  toolsEl.appendChild(b);
+}
+function setSteer(v){steerDeg=v;$('sSteer').value=v;$('vSteer').textContent=v+'°';}
+$('sLam').oninput=e=>{lambda=+e.target.value;$('vLam').textContent=lambda;};
+$('sSteer').oninput=e=>setSteer(+e.target.value);
+$('sSpd').oninput=e=>{speed=+e.target.value;$('vSpd').textContent=speed+'×';};
+$('vLam').textContent=lambda; $('vSteer').textContent='0°'; $('vSpd').textContent=speed+'×';
+function setMode(m){mode=m;$('mWave').classList.toggle('on',m==='wave');$('mEnergy').classList.toggle('on',m==='energy');if(m==='energy')energy.fill(0);}
+$('mWave').onclick=()=>setMode('wave'); $('mEnergy').onclick=()=>setMode('energy');
+$('bPause').onclick=()=>{paused=!paused;$('bPause').textContent=paused?'Play':'Pause';$('bPause').classList.toggle('on',paused);};
+$('bCalm').onclick=calm;
+$('bClear').onclick=()=>{clearAll();setSteer(0);document.querySelectorAll('#scenes .btn').forEach(b=>b.classList.remove('on'));};
+$('grip').onclick=()=>{const p=$('panel');p.classList.toggle('hidden');$('grip').textContent=p.classList.contains('hidden')?'▴ controls':'▾ controls';};
+
+// ---------- pointer ----------
+let drag=null, last=null;
+function toGrid(e){const r=cv.getBoundingClientRect();return {x:(e.clientX-r.left)/r.width*cols, y:(e.clientY-r.top)/r.height*rows};}
+function nearestSource(p,maxD){
+  let best=null,bd=maxD;
+  for(const s of sources){ if(s.kind!=='point')continue; const d=Math.hypot(s.x-p.x,s.y-p.y); if(d<bd){bd=d;best=s;} }
+  return best;
+}
+function brush(p){
+  const r=Math.max(2,Math.round(Math.min(cols,rows)*0.012));
+  for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++){
+    if(x*x+y*y>r*r)continue; const X=Math.round(p.x+x),Y=Math.round(p.y+y);
+    if(X<1||Y<1||X>=cols-1||Y>=rows-1)continue; const i=Y*cols+X;
+    if(tool==='wall'){wall[i]=1;glass[i]=0;u[i]=up[i]=0;}
+    else if(tool==='glass'){glass[i]=1;wall[i]=0;}
+    else if(tool==='erase'){wall[i]=0;glass[i]=0;}
+  }
+  if(tool==='erase'){
+    const er=r*1.6; sources=sources.filter(s=>{
+      if(s.kind==='point') return Math.hypot(s.x-p.x,s.y-p.y)>er;
+      const L=Math.hypot(s.x2-s.x,s.y2-s.y)||1, tt=Math.max(0,Math.min(1,((p.x-s.x)*(s.x2-s.x)+(p.y-s.y)*(s.y2-s.y))/(L*L)));
+      return Math.hypot(s.x+(s.x2-s.x)*tt-p.x,s.y+(s.y2-s.y)*tt-p.y)>er;
+    });
+  }
+  rebuildK();
+}
+function splash(p){
+  const r=4;
+  for(let y=-r*2;y<=r*2;y++)for(let x=-r*2;x<=r*2;x++){
+    const X=Math.round(p.x+x),Y=Math.round(p.y+y); if(X<1||Y<1||X>=cols-1||Y>=rows-1)continue;
+    const i=Y*cols+X; if(wall[i])continue; const g=2.2*Math.exp(-(x*x+y*y)/(r*r)); u[i]+=g; up[i]+=g;
+  }
+}
+cv.addEventListener('pointerdown',e=>{
+  cv.setPointerCapture(e.pointerId); hideHint(); const p=toGrid(e); last=p;
+  const s=nearestSource(p,Math.max(4,Math.min(cols,rows)*0.035));
+  if(tool==='source'){
+    if(s){drag=s; s.vx=0; s.vy=0;}
+    else{ const ns={kind:'point',x:p.x,y:p.y,vx:0,vy:0}; sources.push(ns); drag=ns; if(t>90)t=90; }
+  }else if(tool==='drop'){ splash(p); drag='drop'; }
+  else { brush(p); drag='paint'; }
+});
+cv.addEventListener('pointermove',e=>{
+  if(!drag)return; const p=toGrid(e);
+  if(drag==='paint'){
+    const n=Math.ceil(Math.hypot(p.x-last.x,p.y-last.y));
+    for(let j=1;j<=n;j++) brush({x:last.x+(p.x-last.x)*j/n,y:last.y+(p.y-last.y)*j/n});
+  }else if(drag==='drop'){ if(Math.hypot(p.x-last.x,p.y-last.y)>3) splash(p); else return; }
+  else { drag.x=Math.max(2,Math.min(cols-3,p.x)); drag.y=Math.max(2,Math.min(rows-3,p.y)); }
+  last=p;
+});
+const end=()=>{drag=null;};
+cv.addEventListener('pointerup',end); cv.addEventListener('pointercancel',end);
+
+// ---------- hint ----------
+let hinted=false; const hint=$('hint');
+try{hinted=localStorage.getItem('undula.hinted')==='1';}catch(e){}
+function hideHint(){hint.classList.remove('show'); if(!hinted){hinted=true;try{localStorage.setItem('undula.hinted','1');}catch(e){}}}
+if(!hinted){setTimeout(()=>hint.classList.add('show'),700);setTimeout(hideHint,7000);}
+
+// ---------- loop ----------
+function readout(){
+  const pts=sources.filter(s=>s.kind==='point').length, lines=sources.length-pts;
+  $('ro').innerHTML=`λ <b>${lambda}</b> cells · f <b>${(C/lambda*1000).toFixed(1)}</b> mHz/step<br>`+
+    `sources <b>${pts}</b>${lines?` + <b>${lines}</b> plane`:''} · t <b>${t}</b>`;
+}
+let frame=0;
+function loop(){
+  if(!paused) for(let i=0;i<speed;i++) step();
+  render(); if((frame++&7)===0) readout();
+  requestAnimationFrame(loop);
+}
+window.addEventListener('resize',resize);
+resize(); requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
+
+</body></html>
