@@ -107,7 +107,7 @@ export function drawStats(s: Snapshot) {
   $('sSpecies').textContent = `${s.speciesAlive} / ${s.speciesEver}`;
   $('sHunters').textContent = String(s.hunters);
   $('sTime').textContent = Math.floor(s.tick / TICKS_PER_SEC) + 's';
-  const recent = s.logTail.slice(-30), sum = (k: keyof Snapshot['logTail'][number]) => recent.reduce((t, r) => t + r[k], 0);
+  const recent = s.logTail.slice(-30), sum = (k: Exclude<keyof Snapshot['logTail'][number], 'brainHidden' | 'brainConnections'>) => recent.reduce((t, r) => t + r[k], 0);
   const attempts = sum('huntAttempts');
   $('sHunt').textContent = attempts ? `${Math.round(100 * sum('huntSuccesses') / attempts)}% of ${attempts}` : 'no hunts';
   $('sLife').textContent = s.meanLifespanGene.toFixed(2);
@@ -117,6 +117,10 @@ export function drawStats(s: Snapshot) {
     $('sRecomb').textContent = last.recomb.toFixed(2);
     $('sGenome').textContent = `Regulators per organism by condition: juvenile ${last.regJuvenile.toFixed(2)} · hungry ${last.regHungry.toFixed(2)} · switch (m1 > 0) ${last.regSwitch.toFixed(2)}`;
   }
+  const hidden = last?.brainHidden, conns = last?.brainConnections;
+  $('sBrain').textContent = hidden !== undefined && conns !== undefined
+    ? `Brains on: ${hidden.toFixed(2)} hidden neurons and ${conns.toFixed(1)} connections per organism (founders: 0 and 84)`
+    : 'Brains off: organisms follow the hand-written flee, mate, meat, graze order.';
   const sf = s.seasonFactor;
   $('sSeason').textContent = s.seasons
     ? `Plant growth now: ${Math.round(sf * 100)}% of normal (${['spring', 'summer', 'autumn', 'winter'].at(Math.floor(((s.tick / s.seasonLength + 0.125) % 1) * 4))})`

@@ -8,6 +8,7 @@ export interface Genes {
   speed: number; size: number; sense: number; lifespan: number; carnivory: number;
   m1: number; m2: number; m3: number;
 }
+import type { Brain } from './brain.js';
 export type GeneName = keyof Genes;
 export type FunctionalTrait = 'speed' | 'size' | 'sense' | 'lifespan' | 'carnivory';
 export type Condition = 'juvenile' | 'hungry' | 'switch';
@@ -34,6 +35,7 @@ export interface Agent {
   load: number;            // harmful-mutation bitmask
   body: number;            // current body size
   hunter: boolean;         // meat digestion beats plant digestion; set at the start of each tick
+  brain: Brain | null;     // evolved network in brain mode (params.brains), otherwise null
 }
 
 export interface Carcass { x: number; y: number; energy: number }
@@ -41,6 +43,7 @@ export interface Carcass { x: number; y: number; energy: number }
 export interface Species {
   id: number; parent: number | null; born: number; died: number | null;
   centroid: Genes; count: number; history: { t: number; n: number }[];
+  brain?: Brain;           // brain mode: a member's brain, as the species' reference brain
 }
 
 export interface DeathCounts { starved: number; eaten: number; old: number; genetic: number }
@@ -67,4 +70,6 @@ export interface LogRow {
   regJuvenile: number; regHungry: number; regSwitch: number;
   season: number;
   totalBorn: number; totalDied: number; maxGeneration: number; meanGeneration: number;
+  brainHidden?: number;        // brain mode only: hidden neurons per organism
+  brainConnections?: number;   // brain mode only: enabled connections per organism
 }

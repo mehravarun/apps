@@ -18,6 +18,7 @@ const HELP = `Usage: node dist/cli/run.js [options]
   --regulation         genome layer: regulatory genes
   --duplication        genome layer: gene duplication and deletion
   --genome-layer       all three genome-layer switches
+  --brains             evolved NEAT brains instead of the hand-written decision order
   --set KEY=VALUE      override a tuning constant (e.g. ESCAPE_FACTOR=1.5) or a run setting
                        (mutation, plantGrowth, mateThreshold, asexual, immigration); repeatable
   --out FILE.csv       write the log here instead of stdout
@@ -35,7 +36,7 @@ function main() {
       seed: { type: 'string', default: '42' }, ticks: { type: 'string', default: '36000' },
       world: { type: 'string', default: '1' }, energy: { type: 'string', default: 'classic' },
       seasons: { type: 'boolean' }, linkage: { type: 'boolean' }, regulation: { type: 'boolean' },
-      duplication: { type: 'boolean' }, 'genome-layer': { type: 'boolean' },
+      duplication: { type: 'boolean' }, 'genome-layer': { type: 'boolean' }, brains: { type: 'boolean' },
       set: { type: 'string', multiple: true, default: [] }, out: { type: 'string' },
       quiet: { type: 'boolean' }, help: { type: 'boolean' },
     } }).values;
@@ -48,7 +49,7 @@ function main() {
 
   const settings: Settings = { world: a.world, energy: a.energy, seasons: a.seasons ? 'on' : 'off' };
   if (a['genome-layer']) settings.layer = 'on';
-  for (const k of ['linkage', 'regulation', 'duplication'] as const) if (a[k]) settings[k] = 'true';
+  for (const k of ['linkage', 'regulation', 'duplication', 'brains'] as const) if (a[k]) settings[k] = 'true';
   try {
     for (const kv of a.set) { const [k, v] = splitAssignment(kv); settings[k] = v; }
     for (const [k, v] of Object.entries(settings)) checkSetting(k, v);

@@ -3,6 +3,8 @@
 import { DEFAULT_CONFIG, DEFAULT_PARAMS, type Config, type Params } from './config.js';
 import { mulberry32, type Rand } from './rng.js';
 import { express, geneticDistance, popcount } from './genome.js';
+import { BrainRegistry, brainDistance, enabledConnections, N_IN, N_OUT } from './brain.js';
+import { stepBrainAgent } from './brainAgent.js';
 import { Plants, seasonFactor } from './plants.js';
 import { stepCarcasses } from './carcasses.js';
 import { SpatialHash } from './spatial.js';
@@ -25,6 +27,8 @@ export const LOG_COLUMNS: (keyof LogRow)[] = ['t', 'organisms', 'juveniles', 'hu
   'copies', 'regulators', 'recomb', 'regJuvenile', 'regHungry', 'regSwitch',
   'totalBorn', 'totalDied', 'maxGeneration', 'meanGeneration', 'season'];
 
+export const BRAIN_COLUMNS: (keyof LogRow)[] = ['brainHidden', 'brainConnections'];
+
 export class World {
   readonly cfg: Config;
   readonly scale: number;
@@ -46,6 +50,11 @@ export class World {
   plants: Plants;
   hash: SpatialHash;
   hunterHash: SpatialHash;     // hunters only, for the flee check
+  readonly brains: boolean;    // brain mode, fixed when the world is built (founders need brains)
+  brainReg = new BrainRegistry();
+  brainIn = new Float64Array(N_IN);
+  brainOut = new Float64Array(N_OUT);
+  brainValues = new Float64Array(64);
 
   constructor({ seed, scale = 1, params = {}, config = {} }: WorldOptions) {
     this.cfg = { ...DEFAULT_CONFIG, ...config };
@@ -66,6 +75,7 @@ export class World {
     // afterwards (the page read its controls after constructing the world). Only the tick-0 species
     // pass reads params (mateThreshold), so this matters only for a non-default mating range.
     this.params = { ...DEFAULT_PARAMS };
+    this.brains = this.params.brains = params.brains ?? false;
     this.plants = new Plants(this);
     spawnRandom(this, Math.round(C.START_COUNT * scale ** 2));
     detectSpecies(this);
@@ -81,8 +91,14 @@ export class World {
   radius(a: Agent) { return radius(a); }
   isAdult(a: Agent) { return isAdult(this, a); }
   isHunter(a: Agent) { return isHunter(this, a); }
-  compatible(a: Agent, b: Agent) { return geneticDistance(a.dna, b.dna) < this.params.mateThreshold; }
-  isKin(a: Agent, b: Agent) { return geneticDistance(a.dna, b.dna) < this.cfg.KIN_DISTANCE; }
+  // Genetic distance between two organisms; in brain mode it also counts how different their brains are
+  distance(a: Agent, b: Agent) {
+    const d = geneticDistance(a.dna, b.dna);
+    return this.brains ? this.combineDistance(d, brainDistance(this.cfg, a.brain!, b.brain!)) : d;
+  }
+  combineDistance(genes: number, brain: number) { return Math.sqrt(genes * genes + (this.cfg.BRAIN_DIST_SCALE * brain) ** 2); }
+  compatible(a: Agent, b: Agent) { return this.distance(a, b) < this.params.mateThreshold; }
+  isKin(a: Agent, b: Agent) { return this.distance(a, b) < this.cfg.KIN_DISTANCE; }
   layerOn() { return this.params.linkage || this.params.regulation || this.params.duplication; }
   spawnRandom(count: number) { spawnRandom(this, count); }
 
@@ -108,8 +124,12 @@ export class World {
     }
     // Only hunters can be a threat, so the flee check searches this smaller grid. It keeps the
     // hunters in the same order as the full grid, so it finds the same organism.
-    this.hunterHash.build(this.agents.filter(a => a.hunter));
-    for (const a of this.agents) if (!a.dead) stepAgent(this, a);
+    if (this.brains) {
+      for (const a of this.agents) if (!a.dead) stepBrainAgent(this, a);
+    } else {
+      this.hunterHash.build(this.agents.filter(a => a.hunter));
+      for (const a of this.agents) if (!a.dead) stepAgent(this, a);
+    }
     collectDeaths(this);
     this.agents = this.agents.filter(a => !a.dead).concat(this.babies);
     if (this.params.immigration) immigrate(this);
@@ -162,15 +182,19 @@ export class World {
       season: this.seasonFactor(),
       totalBorn: T.sexualBirths + T.asexualBirths, totalDied, maxGeneration: T.maxGeneration,
       meanGeneration: this.agents.reduce((s, a) => s + a.generation, 0) / n,
+      // brain-mode columns are added at the end, and only in brain mode, so other logs are unchanged
+      ...(this.brains ? {
+        brainHidden: this.agents.reduce((s, a) => s + a.brain!.hidden.length, 0) / n,
+        brainConnections: this.agents.reduce((s, a) => s + enabledConnections(a.brain!), 0) / n,
+      } : {}),
     });
     this.resetCounters();
     if (this.log.length > this.cfg.LOG_MAX_ROWS) this.log.shift();
   }
 
-  static csvHeader() { return LOG_COLUMNS.join(','); }
-  static csvRow(r: LogRow) {
-    const fmt = (v: number) => Number.isInteger(v) ? v : v.toFixed(3);
-    return LOG_COLUMNS.map(c => fmt(r[c])).join(',');
+  columns(): (keyof LogRow)[] { return this.brains ? [...LOG_COLUMNS, ...BRAIN_COLUMNS] : LOG_COLUMNS; }
+  toCSV() {
+    const cols = this.columns(), fmt = (v: number) => Number.isInteger(v) ? v : v.toFixed(3);
+    return [cols.join(','), ...this.log.map(r => cols.map(c => fmt(r[c]!)).join(','))].join('\n');
   }
-  toCSV() { return [World.csvHeader(), ...this.log.map(World.csvRow)].join('\n'); }
 }

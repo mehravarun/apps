@@ -18,6 +18,8 @@ Measures, per setting (the log has one row per sim-second, LOG_EVERY = 60 ticks)
   died_*          share of all deaths by cause (starved, eaten, old, genetic)
   load            harmful mutations per organism at the end, averaged over surviving runs
   speed, size, sense, lifespan, carnivory   gene averages at the end, over surviving runs
+  brainHidden, brainConnections            brain mode: hidden neurons and enabled connections per
+                                           organism at the end, over surviving runs
 """
 from __future__ import annotations
 
@@ -31,6 +33,7 @@ import pandas as pd
 SECONDS_PER_ROW = 1          # LOG_EVERY (60 ticks) at 60 ticks per sim-second
 GENES = ["speed", "size", "sense", "lifespan", "carnivory"]
 CAUSES = ["starved", "eaten", "old", "genetic"]
+BRAIN = ["brainHidden", "brainConnections"]   # brain-mode logs only
 
 
 def load_manifest(folder: Path) -> dict:
@@ -63,7 +66,7 @@ def run_metrics(log: pd.DataFrame, window_min: int) -> dict:
         in_w = (minute > w * window_min) & (minute <= (w + 1) * window_min)
         m[f"hunters_{w * window_min}_{(w + 1) * window_min}"] = int((log.hunters[in_w] > 0).any())
     # End-of-run genetics only mean something if anyone is alive
-    for g in GENES + ["load"]:
+    for g in GENES + ["load"] + [c for c in BRAIN if c in log.columns]:
         m[g] = float(last[g]) if survived else float("nan")
     m["final_alive_row"] = int(alive.index[-1]) if len(alive) else -1
     return m
@@ -104,7 +107,7 @@ def summarise(folder: Path, window_min: int = 10) -> tuple[pd.DataFrame, pd.Data
         row["hunt_success"] = round(g.hunt_kills.sum() / attempts, 3) if attempts else float("nan")
         for c in CAUSES:
             row[f"died_{c}"] = round(deaths[c] / total_deaths, 3) if total_deaths else float("nan")
-        for col in ["load"] + GENES:
+        for col in ["load"] + GENES + [c for c in BRAIN if c in g.columns]:
             row[col] = round(surv[col].mean(), 3) if len(surv) else float("nan")
         out.append(row)
     summary = pd.DataFrame(out)
@@ -133,7 +136,8 @@ def to_text(summary: pd.DataFrame, axes: list[str]) -> str:
         lambda r: "/".join("-" if pd.isna(r[f"died_{c}"]) else f"{100 * r[f'died_{c}']:.0f}" for c in CAUSES), axis=1)
     varying = [a for a in axes if summary[a].nunique() > 1] or axes[:1]
     cols = varying + ["runs", "extinct", "min_pop", "species_alive", "species_ever"] + \
-        (["hunters by window"] if hunter_cols else []) + ["hunt_success", "deaths s/e/o/g %", "load", "carnivory", "size"]
+        (["hunters by window"] if hunter_cols else []) + ["hunt_success", "deaths s/e/o/g %", "load", "carnivory", "size"] + \
+        [c for c in BRAIN if c in summary.columns]
     return show[cols].to_string(index=False)
 
 

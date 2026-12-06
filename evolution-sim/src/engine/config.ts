@@ -97,6 +97,24 @@ export const DEFAULT_CONFIG = {
   SEASON_LENGTH: 7200,           // ticks per full year (summer → winter → summer)
   SEASON_AMPLITUDE: 0.8,         // plant growth swings between (1 − this) and (1 + this) × normal
   HUNGRY_ENERGY: 40,             // below this energy, the "hungry" condition is on
+
+  // Brains (roadmap step 10, params.brains): a NEAT-style network replaces the hand-written
+  // decision order. Its structure and weights are genes; survival is the only test.
+  BRAIN_INIT_WEIGHT: 1,          // founders' weights are uniform in ± this
+  BRAIN_WEIGHT_RATE: 0.8,        // chance per birth that each weight is nudged (at 10% mutation)
+  BRAIN_WEIGHT_STEP: 0.5,        // largest nudge to a weight, at 10% mutation
+  BRAIN_WEIGHT_RESET: 0.02,      // chance per birth that each weight is replaced by a fresh random one
+  BRAIN_WEIGHT_MAX: 5,           // weights are clamped to ± this
+  BRAIN_ADD_CONN: 0.05,          // chance per birth of a new connection (at 10% mutation)
+  BRAIN_ADD_NODE: 0.03,          // chance per birth of splitting a connection with a new neuron
+  BRAIN_TOGGLE: 0.01,            // chance per birth of switching one connection on or off
+  BRAIN_MAX_TURN: 0.4,           // radians per tick at full turn output
+  BRAIN_ACT_THRESHOLD: 0,        // attack or mate only when that output (−1..1) is above this
+  BRAIN_CONN_COST: 0.00005,      // energy per tick per enabled connection
+  BRAIN_NODE_COST: 0.0005,       // energy per tick per hidden neuron
+  BRAIN_DIST_DISJOINT: 1,        // brain distance per share of connections the two brains don't share
+  BRAIN_DIST_WEIGHT: 0.4,        // brain distance per unit of mean weight difference on shared connections
+  BRAIN_DIST_SCALE: 0.5,         // brain distance's weight in genetic distance (mating, kin, species)
 };
 
 export type Config = typeof DEFAULT_CONFIG;
@@ -115,12 +133,13 @@ export interface Params {
   linkage: boolean;        // genome layer: genes on a chromosome, evolvable recombination rate
   regulation: boolean;     // genome layer: regulatory genes
   duplication: boolean;    // genome layer: gene duplication and deletion
+  brains: boolean;         // evolved NEAT brains instead of the hand-written decision order; set at world creation
 }
 
 export const DEFAULT_PARAMS: Params = {
   mutation: 0.10, plantGrowth: 0.012, mateThreshold: 0.6, asexual: true, immigration: false,
   energyModel: 'classic', seasons: false,
-  linkage: false, regulation: false, duplication: false,
+  linkage: false, regulation: false, duplication: false, brains: false,
 };
 
 export const isConfigKey = (k: string): k is ConfigKey => Object.hasOwn(DEFAULT_CONFIG, k);

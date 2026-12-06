@@ -1,5 +1,6 @@
 /* One organism's tick: flee, mate, scavenge or hunt, graze, move, grow, pay its energy bill.
-   This decision order is the last piece of designed behaviour (roadmap step 10 replaces it). */
+   This decision order is the last piece of designed behaviour. With params.brains on,
+   brainAgent.ts replaces it with an evolved network; both share finishStep. */
 import { meatEff, plantEff } from './genome.js';
 import { nearestCarcass } from './carcasses.js';
 import { checkDeath } from './lifecycle.js';
@@ -107,6 +108,13 @@ export function stepAgent(w: World, a: Agent) {
     a.energy += bite * C.PLANT_ENERGY * pe;
   }
 
+  finishStep(w, a, v);
+}
+
+// The physics every organism shares after deciding what to do, whoever decided it:
+// move and bounce off the edges, grow, pay the energy bill (plus any brain upkeep), then death checks.
+export function finishStep(w: World, a: Agent, v: number, brainCost = 0) {
+  const C = w.cfg, g = a.genes;
   // Move and bounce
   const W = w.width, H = w.height;
   a.x += Math.cos(a.angle) * v;
@@ -132,6 +140,7 @@ export function stepAgent(w: World, a: Agent) {
     a.energy -= C.METABOLISM * a.body ** 2 * upkeep + C.MOVE_COST * a.body ** 3 * (v / 1.2) ** 2 + C.SENSE_COST * g.sense
               + C.GENOME_COST * a.genome.extra.length + C.SPEED_UPKEEP * g.speed;
   }
+  if (brainCost) a.energy -= brainCost;
 
   checkDeath(w, a);
 }

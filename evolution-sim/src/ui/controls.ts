@@ -15,6 +15,7 @@ export function readParams(): Params {
     linkage: $('linkage').checked,
     regulation: $('regulation').checked,
     duplication: $('duplication').checked,
+    brains: $('brains').checked,
   };
 }
 

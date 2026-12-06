@@ -115,6 +115,11 @@
   <div class="row"><label><input type="checkbox" id="duplication"> Duplication: genes can be copied and drift</label></div>
   <p class="note">Off by default in v6, because the balance was tuned with them off. Changes apply to new births; press Reset for a clean comparison.</p>
 
+  <h2>Brains</h2>
+  <div class="row"><label><input type="checkbox" id="brains"> Evolved brains (NEAT): each organism's network, built from its genes, decides where to turn, how fast to go, and when to attack or mate</label></div>
+  <p class="note">Applies when you press Reset. Founders start with random minimal networks; most worlds crash before selection takes hold.</p>
+  <p class="note" id="sBrain">Brains off: organisms follow the hand-written flee, mate, meat, graze order.</p>
+
   <h2>Data</h2>
   <div class="btns"><button id="btnCopy">Copy log as CSV</button><span id="copyMsg" class="note" style="align-self:center"></span></div>
 </main>
