@@ -13,7 +13,7 @@ Design the physics, not the organisms. A change fits when it moves a decision fr
 - The order of random draws is behaviour. See "Reproducibility" in `docs/LEARNINGS.md` before moving any code that draws or breaks ties.
 - Constants go in `src/engine/config.ts` with a one-line comment. Run settings go in `Params`.
 - New log columns go at the end of `LOG_COLUMNS` and of the object in `record()`.
-- Follow the roadmap order. No new biology until roadmap steps 1–5 are done.
+- Follow the roadmap order. No new biology until roadmap steps 1–5 are done. The exception is brains (step 10), which Varun asked for early as an opt-in mode; brains-off must keep matching v8. See `docs/BRAINS.md`.
 
 ## Before you finish
 

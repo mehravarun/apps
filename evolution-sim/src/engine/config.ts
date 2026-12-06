@@ -109,7 +109,7 @@ export const DEFAULT_CONFIG = {
   BRAIN_ADD_NODE: 0.03,          // chance per birth of splitting a connection with a new neuron
   BRAIN_TOGGLE: 0.01,            // chance per birth of switching one connection on or off
   BRAIN_MAX_TURN: 0.4,           // radians per tick at full turn output
-  BRAIN_ACT_THRESHOLD: 0,        // attack or mate only when that output (−1..1) is above this
+  BRAIN_ACT_THRESHOLD: 0.5,       // attack or mate only when that output (−1..1) is above this
   BRAIN_CONN_COST: 0.00005,      // energy per tick per enabled connection
   BRAIN_NODE_COST: 0.0005,       // energy per tick per hidden neuron
   BRAIN_DIST_DISJOINT: 1,        // brain distance per share of connections the two brains don't share

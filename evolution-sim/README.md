@@ -2,7 +2,7 @@
 
 A browser artificial-life simulation where species, diets and behaviours emerge from evolution instead of being declared in code. **Design the physics, not the organisms.** The design, rules and roadmap are in the [handoff for a coding agent](../src/evolution-sim-docs/coding-agent-handoff.pdf).
 
-v8 (`legacy/evolution_v8.html`) ported to TypeScript modules (roadmap step 1), with a headless runner, a parallel sweep runner and a summary script (step 2). The port reproduces v8 exactly: the same seed and settings give the same log, down to the last bit.
+v8 (`legacy/evolution_v8.html`) ported to TypeScript modules (roadmap step 1), with a headless runner, a parallel sweep runner and a summary script (step 2), and NEAT-style evolved brains as an opt-in mode (`--brains`; see [docs/BRAINS.md](docs/BRAINS.md)). The port reproduces v8 exactly: the same seed and settings give the same log, down to the last bit.
 
 Before changing anything, read [docs/LEARNINGS.md](docs/LEARNINGS.md) (how to think about changes, reproducibility, speed and sweeps) and [docs/DECISIONS.md](docs/DECISIONS.md) (why things are the way they are). Coding agents also get [CLAUDE.md](CLAUDE.md).
 
@@ -32,8 +32,9 @@ node dist/cli/run.js --seed 7 --ticks 216000 --world 4 --energy realistic --seas
 | `--world 1\|2.25\|4` | World area relative to 380 × 280 (default 1) |
 | `--energy classic\|realistic` | Energy formula (default classic) |
 | `--seasons` | Plant growth follows a yearly cycle |
+| `--brains` | Replace the hand-written behaviour with evolved neural networks ([docs/BRAINS.md](docs/BRAINS.md)) |
 | `--linkage`, `--regulation`, `--duplication` | Genome-layer switches; `--genome-layer` turns on all three |
-| `--set KEY=VALUE` | Override any constant in `src/engine/config.ts`, or a run setting (`mutation`, `plantGrowth`, `mateThreshold`, `asexual`, `immigration`). Repeatable |
+| `--set KEY=VALUE` | Override any constant in `src/engine/config.ts`, or a run setting (`mutation`, `plantGrowth`, `mateThreshold`, `asexual`, `immigration`, `brains`). Repeatable |
 | `--out FILE.csv` | Write the log here instead of stdout |
 
 The log has one row per sim-second; the columns are the same as the v8 page's "Copy log as CSV".
@@ -86,6 +87,8 @@ src/engine/   the simulation; no DOM, runs in the browser, a Web Worker or Node
   carcasses.ts   rotting, fertilising, nearestCarcass
   spatial.ts     spatial hash for nearest-neighbour queries
   agent.ts       one organism's tick: flee, mate, scavenge, hunt, graze, move, grow, pay energy
+  brain.ts       NEAT-style brain genome: innovation numbers, mutation, crossover, distance, evaluation
+  brainAgent.ts  one organism's tick in brain mode: sense, think, act
   lifecycle.ts   death checks and per-tick death bookkeeping
   reproduction.ts  sex, cloning, founders, immigration
   species.ts     species detection by clustering genomes, family tree
@@ -97,7 +100,7 @@ src/ui/          browser page: the engine runs in a Web Worker (worker.ts) and p
                  per frame; render.ts draws it, controls.ts wires the controls
 legacy/          the earlier single-file versions, unchanged (v1 was never published, so it is missing)
 scripts/         baseline recording and checking, and the speed benchmark (bench.mjs)
-docs/            LEARNINGS.md and DECISIONS.md
+docs/            LEARNINGS.md, DECISIONS.md and BRAINS.md
 test/            unit tests and the v8 baseline
 ```
 

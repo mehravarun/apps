@@ -67,3 +67,43 @@ The method follows NEAT (Stanley and Miikkulainen, 2002), with the handoff's two
 ## Logging
 
 In brain mode the log gains two columns at the end: `brainHidden` and `brainConnections`, the mean hidden neurons and enabled connections per organism. Logs without brains are unchanged. `summarise.py` reports both at the end of each run.
+
+## First experiment: do random minimal brains survive?
+
+The question the "random minimal" choice raised: founders get random weights, so most of them do nothing useful. Does selection get going before the population dies? Settings not listed are the defaults (no seasons, no genome layer), 60 sim-minutes per run.
+
+**What goes wrong at first.** Over the first 2 sim-minutes of a 1× classic world, random brains are on food about as often as the hand-written order, but they move faster and breed far less (12–30 births against 84–142). Deaths are 37–44 eaten and 54–62 starved, against 0 eaten and 2 starved. With no `MIN_HUNT` rule, grazers attack whatever they bump into, and few find a mate.
+
+**1× world, classic energy, 10 seeds** (immigration × action threshold × initial weight):
+
+| | extinct of 10 |
+| --- | --- |
+| threshold 0, no immigration | 4–8 |
+| threshold 0.5, no immigration | fewer, but still several |
+| threshold 0.5, immigration | 0 (6 of 10 above 100 organisms, median 103) |
+
+**4× world, threshold 0.5, 20 seeds, both formulas:**
+
+| energy | immigration | extinct of 20 | final organisms (min / median / max) |
+| --- | --- | --- | --- |
+| classic | off | 1 | 0 / 517 / 795 |
+| classic | on | 0 | 227 / 517 / 795 |
+| realistic | off | 5 | 0 / 571 / 880 |
+| realistic | on | 0 | 333 / 654 / 880 |
+
+What it shows:
+
+- **The danger is only at the start.** Worlds that get through the first few minutes recover to populations close to the hand-written behaviour's, so selection on brains works.
+- **A 0.5 action threshold helps.** A random output then attacks or mates only about a quarter of the time instead of half, so founders kill each other less. Brain mode now uses 0.5 by default (`BRAIN_ACT_THRESHOLD`).
+- **More founders help** (the 4× world starts with 4× as many), and the realistic formula is harsher on brains than the classic one.
+- **Immigration removes extinction entirely**, but organisms from outside then prop up the numbers, which blurs what evolution did. It stays a user choice.
+- **Brains mostly clone.** Only about 19–20% of births are sexual in every setting (the hand-written behaviour seeks partners). Seeking a mate has not evolved within an hour, and cloning after 600 ticks works without it.
+- **No hunters evolved** in any of the 120 runs, and brains barely grow: about 1.2–1.3 hidden neurons and 84 connections per organism after an hour. Structural mutation is slow at a 10% mutation rate.
+
+Sweeps: `sweeps/brains-survival` (1×) and `sweeps/brains-4x` (4×), both summarised with `summarise.py`. Neither is committed (sweeps are in `.gitignore`).
+
+## Open questions
+
+- Does mate-seeking evolve if cloning is harder (roadmap step 9) or runs are longer?
+- Why don't hunters evolve? Candidate: a random brain gets no reward from chasing until its carnivory gene is already high, and the two have to rise together.
+- Does NEAT's own protection of new structure (fitness sharing within NEAT species) make brains grow?
