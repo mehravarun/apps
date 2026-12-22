@@ -20,7 +20,7 @@ const HELP = `Usage: node dist/cli/run.js [options]
   --genome-layer       all three genome-layer switches
   --brains             evolved NEAT brains instead of the hand-written decision order
   --set KEY=VALUE      override a tuning constant (e.g. ESCAPE_FACTOR=1.5) or a run setting
-                       (mutation, plantGrowth, mateThreshold, asexual, immigration); repeatable
+                       (mutation, plantGrowth, mateThreshold, asexual, immigration, brains); repeatable
   --out FILE.csv       write the log here instead of stdout
   --quiet              no summary on stderr
   --help

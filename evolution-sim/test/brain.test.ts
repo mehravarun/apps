@@ -107,6 +107,19 @@ describe('brain mode in the world', () => {
     const off = new World({ seed: 2 }); off.run(120);
     expect(off.toCSV().split('\n')[0]).toMatch(/,season$/);
   });
+  it('founders + born − died equals the number alive', () => {
+    const w = brainsRun(3, 6000), T = w.totals;
+    const died = T.deaths.starved + T.deaths.eaten + T.deaths.old + T.deaths.genetic;
+    expect(T.founders + T.sexualBirths + T.asexualBirths - died).toBe(w.agents.length);
+  }, 60_000);
+  it('attacks and mates only when the output is above BRAIN_ACT_THRESHOLD', () => {
+    // tanh never exceeds 1, so a threshold of 1 rules out every attack and every mating
+    const never = new World({ seed: 3, params: { brains: true }, config: { BRAIN_ACT_THRESHOLD: 1 } });
+    never.run(3000);
+    expect(never.totals.huntAttempts).toBe(0);
+    expect(never.totals.sexualBirths).toBe(0);
+    expect(brainsRun(3, 3000).totals.huntAttempts).toBeGreaterThan(0);
+  }, 60_000);
   it('keeps brain mode fixed for the life of a world', () => {
     const w = new World({ seed: 1 });
     w.params.brains = true;                       // too late: founders have no brains

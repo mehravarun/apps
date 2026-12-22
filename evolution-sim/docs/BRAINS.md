@@ -70,6 +70,8 @@ In brain mode the log gains two columns at the end: `brainHidden` and `brainConn
 
 ## First experiment: do random minimal brains survive?
 
+> **Under correction (22 Dec 2026).** A review against the raw runs found errors here: at the default starting weights, the 0.5 threshold made no difference to survival in the 1× world (6 of 10 extinct with and without it); extinctions came at 5–29 minutes, not only in the first few; and early deaths are mostly starvation, not attacks. Control and threshold sweeps are running; don't rely on the conclusions until this note is gone.
+
 The question the "random minimal" choice raised: founders get random weights, so most of them do nothing useful. Does selection get going before the population dies? Settings not listed are the defaults (no seasons, no genome layer), 60 sim-minutes per run.
 
 **What goes wrong at first.** Over the first 2 sim-minutes of a 1× classic world, random brains are on food about as often as the hand-written order, but they move faster and breed far less (12–30 births against 84–142). Deaths are 37–44 eaten and 54–62 starved, against 0 eaten and 2 starved. With no `MIN_HUNT` rule, grazers attack whatever they bump into, and few find a mate.
