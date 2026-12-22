@@ -4,7 +4,7 @@ A browser artificial-life simulation where species, diets and behaviours emerge 
 
 v8 (`legacy/evolution_v8.html`) ported to TypeScript modules (roadmap step 1), with a headless runner, a parallel sweep runner and a summary script (step 2), and NEAT-style evolved brains as an opt-in mode (`--brains`; see [docs/BRAINS.md](docs/BRAINS.md)). The port reproduces v8 exactly: the same seed and settings give the same log, down to the last bit.
 
-Before changing anything, read [docs/LEARNINGS.md](docs/LEARNINGS.md) (how to think about changes, reproducibility, speed and sweeps) and [docs/DECISIONS.md](docs/DECISIONS.md) (why things are the way they are). Coding agents also get [CLAUDE.md](CLAUDE.md).
+**Picking this up? Start with [docs/STATUS.md](docs/STATUS.md)**: where things stand, what is next and what is undecided. Before changing anything, read [docs/LEARNINGS.md](docs/LEARNINGS.md) (how to think about changes, reproducibility, speed and sweeps) and [docs/DECISIONS.md](docs/DECISIONS.md) (why things are the way they are). Coding agents also get [CLAUDE.md](CLAUDE.md).
 
 ## Quick start
 
@@ -100,7 +100,7 @@ src/ui/          browser page: the engine runs in a Web Worker (worker.ts) and p
                  per frame; render.ts draws it, controls.ts wires the controls
 legacy/          the earlier single-file versions, unchanged (v1 was never published, so it is missing)
 scripts/         baseline recording and checking, and the speed benchmark (bench.mjs)
-docs/            LEARNINGS.md, DECISIONS.md and BRAINS.md
+docs/            STATUS.md (start here), LEARNINGS.md, DECISIONS.md and BRAINS.md
 test/            unit tests and the v8 baseline
 ```
 

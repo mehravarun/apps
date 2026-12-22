@@ -55,6 +55,7 @@ class SummariseTest(unittest.TestCase):
         self.add("a1", 1, A, log(minutes(10, hunters=0) +
                                   minutes(10, hunters=1, huntAttempts=0) +
                                   [{"huntAttempts": 4, "huntSuccesses": 1, "diedEaten": 1, "diedOld": 3,
+                                    "sexualBirths": 3, "asexualBirths": 1,
                                     "carnivory": 0.5, "load": 2, "speciesAlive": 3, "speciesEver": 5}]))
         # Seed 2: population falls to 0 and stays there (extinct); a hunter in minutes 0-10
         self.add("a2", 2, A, log(minutes(10, hunters=1, organisms=40) +
@@ -72,6 +73,7 @@ class SummariseTest(unittest.TestCase):
         self.assertEqual(row.hunters_0_10, 0.5)          # only seed 2
         self.assertEqual(row.hunters_10_20, 0.5)         # only seed 1
         self.assertEqual(row.hunt_success, 0.25)
+        self.assertEqual(row.sexual_share, 0.75)         # 3 of 4 births
         self.assertAlmostEqual(row.died_starved, 0.6)    # 6 of 10 deaths
         self.assertAlmostEqual(row.died_eaten, 0.1)
         self.assertAlmostEqual(row.died_old, 0.3)

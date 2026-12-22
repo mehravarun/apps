@@ -92,12 +92,18 @@ Both sit 1–2 points above the equal-speed figure (probably because hunters are
 
 ## Brains
 
-> Under correction: see the note in `BRAINS.md`, "First experiment".
+The results are in [BRAINS.md](BRAINS.md). The first write-up of them was wrong in several places, and these are the habits that would have caught it:
 
-- **Random founders fail by acting, not by doing nothing.** Expecting random brains to wander and starve was wrong: they find food as well as the hand-written order does. They die because every grazer attacks whatever it touches. When a designed rule is removed (`MIN_HUNT`), look for what it was quietly preventing.
-- **Diagnose before adding a fix.** Death causes and births over the first 2 sim-minutes, set against the hand-written behaviour, pointed straight at the cause. The fix chosen (a 0.5 action threshold) changes how outputs are read, not what organisms want.
-- **A population bottleneck is a different question from evolution.** Immigration and bigger worlds get populations through the start, but say nothing about whether brains improve afterwards. Report the two separately.
-- **Refactoring shared code needs the full baseline.** Brain mode reuses the end of `stepAgent` (`finishStep`) and changes the distance used for mating; the 96-run check proved brains-off behaviour unchanged.
+- **Compare rows that differ in one setting only.** The first sweep varied the action threshold and the starting weights together. The conclusion "0.5 helps" came from comparing across both, and it vanished at the default weights. Before stating an effect, name the two rows and check that everything else in them matches.
+- **Use the same seeds and count the seeds that changed.** "10 of 20 against 10 of 20" with 5 seeds flipping each way is no effect; 14 of 15 flipping one way is one.
+- **Run the control before writing the comparison.** "Close to the hand-written behaviour" was written before any hand-written runs existed on those seeds.
+- **Read the whole breakdown.** The summary table showed 43% of deaths as "eaten" next to 0 hunters. That was the most interesting result, and the first write-up missed it.
+- **Take figures from the output, not from memory.** A count of runs was carried over wrongly into a question to Varun, who then decided on it.
+
+And about the model:
+
+- **When a designed rule is removed, look for what it was quietly preventing.** `MIN_HUNT` stopped grazers from killing each other. Brain mode drops it, and the killing came back.
+- **Getting through a bottleneck isn't the same as evolving.** Immigration and bigger worlds keep populations alive, but say nothing about whether brains improve.
 
 ## Tooling lessons
 

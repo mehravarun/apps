@@ -35,7 +35,7 @@ The project rule is "design the physics, not the organisms". In brain mode:
 | How fast to move in each situation | Eating whatever is underfoot or within reach is automatic; its value depends on the carnivory gene |
 | Whether a grazer ever attacks (the `MIN_MEAT` and `MIN_HUNT` thresholds no longer apply) | The hunt contest, and that only organisms 1.3× smaller can be eaten |
 | | Close family is never eaten (kin recognition) |
-| | Cloning after 600 ticks without a mate |
+| | Cloning after 600 ticks ready to breed without mating. The hand-written order counts only ticks with no partner in range, so brains reach this fallback more easily |
 | | A brain's energy cost: 0.00005 per connection and 0.0005 per hidden neuron per tick |
 
 Kin recognition and the cloning fallback are the next candidates to move into the evolved column (roadmap step 9 covers cloning).
@@ -52,7 +52,7 @@ The method follows NEAT (Stanley and Miikkulainen, 2002), with the handoff's two
   - 3% chance of a new neuron that splits a connection (in-weight 1, out-weight the old weight, so behaviour barely changes at first);
   - 1% chance of switching a connection on or off.
 
-  All of these scale with the mutation setting.
+  At other mutation settings, the size of a nudge and all the chances scale in proportion, except the 80% chance of a nudge.
 - **Loop-free.** A new connection is never allowed to close a loop, so a network is evaluated in one pass per tick.
 - **Crossover without fitness.** Textbook NEAT takes extra genes from the fitter parent. Here there is no fitness score; survival and breeding in the world are the only test, as in rtNEAT. So the child takes its structure from one parent picked at random, and each connection both parents have takes its weight from either.
 - **No NEAT species.** NEAT normally protects new structure by making networks compete only within their own group. Here the sim already gets species from mating compatibility, and in brain mode genetic distance includes brain distance:
@@ -62,7 +62,7 @@ The method follows NEAT (Stanley and Miikkulainen, 2002), with the handoff's two
   brain    = share of connections not shared + 0.4 × mean weight difference on shared ones
   ```
 
-  So different brains stop interbreeding. Species detection uses the same distance, with a member's brain standing in for the species' brain, since brains can't be averaged. Whether NEAT's own protection helps is a later experiment.
+  So very different brains stop interbreeding. The effect is modest so far: in three 4× worlds after 20 sim-minutes, brain distance ruled out 6–23% of the pairs that genes alone would have let mate. Species detection uses the same distance, with a member's brain standing in for the species' brain, since brains can't be averaged. Whether NEAT's own protection helps is a later experiment.
 
 ## Logging
 
@@ -70,42 +70,70 @@ In brain mode the log gains two columns at the end: `brainHidden` and `brainConn
 
 ## First experiment: do random minimal brains survive?
 
-> **Under correction (22 Dec 2026).** A review against the raw runs found errors here: at the default starting weights, the 0.5 threshold made no difference to survival in the 1× world (6 of 10 extinct with and without it); extinctions came at 5–29 minutes, not only in the first few; and early deaths are mostly starvation, not attacks. Control and threshold sweeps are running; don't rely on the conclusions until this note is gone.
+**Often not in the 1× world (24 of 40 runs died out), usually in the 4× world (6 of 40).** Founders get random weights, so most do nothing useful, and the question was whether selection gets going before the population dies.
 
-The question the "random minimal" choice raised: founders get random weights, so most of them do nothing useful. Does selection get going before the population dies? Settings not listed are the defaults (no seasons, no genome layer), 60 sim-minutes per run.
+Settings not listed are the defaults: no seasons, no genome layer, no immigration, starting weights ±1, action threshold 0.5, 60 sim-minutes. Hand-written runs use the same seeds.
 
-**What goes wrong at first.** Over the first 2 sim-minutes of a 1× classic world, random brains are on food about as often as the hand-written order, but they move faster and breed far less (12–30 births against 84–142). Deaths are 37–44 eaten and 54–62 starved, against 0 eaten and 2 starved. With no `MIN_HUNT` rule, grazers attack whatever they bump into, and few find a mate.
+| World and energy | Runs with brains | Brains: extinct | Brains: median organisms at 60 min | Hand-written: extinct | Hand-written: median |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1×, classic | 20 | 10 | 5 | 1 of 10 | 183 |
+| 1×, realistic | 20 | 14 | 0 | 0 of 10 | 129 |
+| 4×, classic | 20 | 1 | 517 | 0 of 20 | 409 |
+| 4×, realistic | 20 | 5 | 571 | 0 of 20 | 420 |
 
-**1× world, classic energy, 10 seeds** (immigration × action threshold × initial weight):
+**The start is a deep bottleneck.** In the 4× world the median population falls from 480 to about 40 (classic) or 21 (realistic) within 5–10 sim-minutes, and extinctions came between 11 and 29 minutes. Worlds that get through grow past the hand-written ones, probably because nothing hunts them.
 
-| | extinct of 10 |
-| --- | --- |
-| threshold 0, no immigration | 4–8 |
-| threshold 0.5, no immigration | fewer, but still several |
-| threshold 0.5, immigration | 0 (6 of 10 above 100 organisms, median 103) |
+**Early on they barely breed.** Per 4× classic world, over the first 2 sim-minutes:
 
-**4× world, threshold 0.5, 20 seeds, both formulas:**
+| | Sexual births | Clones | Starved | Eaten |
+| --- | ---: | ---: | ---: | ---: |
+| Brains | 27 | 123 | 212 | 180 |
+| Hand-written | 598 | 21 | 24 | 0 |
 
-| energy | immigration | extinct of 20 | final organisms (min / median / max) |
-| --- | --- | --- | --- |
-| classic | off | 1 | 0 / 517 / 795 |
-| classic | on | 0 | 227 / 517 / 795 |
-| realistic | off | 5 | 0 / 571 / 880 |
-| realistic | on | 0 | 333 / 654 / 880 |
+### The action threshold
 
-What it shows:
+`BRAIN_ACT_THRESHOLD` is how high the attack or mate output must be before the organism acts. **At the default starting weights it makes no difference to survival:** 30 of 80 worlds died out with 0, and 30 of 80 with 0.5.
 
-- **The danger is only at the start.** Worlds that get through the first few minutes recover to populations close to the hand-written behaviour's, so selection on brains works.
-- **A 0.5 action threshold helps.** A random output then attacks or mates only about a quarter of the time instead of half, so founders kill each other less. Brain mode now uses 0.5 by default (`BRAIN_ACT_THRESHOLD`).
-- **More founders help** (the 4× world starts with 4× as many), and the realistic formula is harsher on brains than the classic one.
-- **Immigration removes extinction entirely**, but organisms from outside then prop up the numbers, which blurs what evolution did. It stays a user choice.
-- **Brains mostly clone.** Only about 19–20% of births are sexual in every setting (the hand-written behaviour seeks partners). Seeking a mate has not evolved within an hour, and cloning after 600 ticks works without it.
-- **No hunters evolved** in any of the 120 runs, and brains barely grow: about 1.2–1.3 hidden neurons and 84 connections per organism after an hour. Structural mutation is slow at a 10% mutation rate.
+| Starting weights | World and energy | Extinct, threshold 0 | Extinct, threshold 0.5 |
+| --- | --- | ---: | ---: |
+| ±1 (default) | 1×, classic | 10 of 20 | 10 of 20 |
+| ±1 (default) | 1×, realistic | 13 of 20 | 14 of 20 |
+| ±1 (default) | 4×, classic (by 35 min) | 3 of 20 | 1 of 20 |
+| ±1 (default) | 4×, realistic (by 35 min) | 4 of 20 | 5 of 20 |
+| ±0.2 | 1×, classic | 13 of 20 | 7 of 20 |
+| ±0.2 | 1×, realistic | 18 of 20 | 11 of 20 |
 
-Sweeps: `sweeps/brains-survival` (1×) and `sweeps/brains-4x` (4×), both summarised with `summarise.py`. Neither is committed (sweeps are in `.gitignore`).
+It does help with small starting weights (31 of 40 against 18 of 40; of the 15 seeds where the outcome differed, 14 favoured 0.5; p = 0.001). Small weights give outputs near 0, which a threshold of 0.5 blocks and a threshold of 0 lets through about half the time. But small weights with 0.5 aren't clearly better than the default weights with 0.5 (18 against 24 of 40, p = 0.21).
+
+### Immigration
+
+With immigration on, 0 of 40 worlds died out in the 4× runs, and 0 of 40 in the 1× runs. It only acts below 10 organisms, so it changes nothing in a world that never gets that low. In the 1× world it leaves small populations: a median of 87 at the default settings.
+
+### What brains evolved, and didn't
+
+- **Grazers keep killing each other.** Being eaten is 43–46% of deaths in the 4× world, though no organism in any of the 320 brain runs ever became a hunter (carnivory averages 0.05). Attacks per organism rise rather than fall, from about 0.8 to 1.3 per sim-minute between minutes 10 and 60. A likely reason, not tested: at that carnivory a kill gains about 4 energy and a miss costs 2, so with 40% success an attack roughly breaks even and there is little to select against. Until brains, `MIN_HUNT` prevented this; it was added after v4's first draft collapsed the same way.
+- **They mostly clone.** 19% of births are sexual in the 4× world, against 82–87% hand-written. The share rises to about 26% by minute 30, then falls to 14% by minute 60. Part of the gap may come from the looser cloning rule above.
+- **Networks barely grow:** about 1.2–1.3 hidden neurons and 84 connections per organism after an hour.
+
+Whether brains get *better* at anything hasn't been measured. Survival after the bottleneck shows the survivors are viable, not that selection improved them. A test would put evolved brains and random ones into the same world.
+
+### Reproducing this
+
+Sweeps aren't committed (`sweeps/` is git-ignored); runs are deterministic, so these commands recreate them exactly:
+
+```sh
+npm run sweep -- --out sweeps/brains-4x    --world 4 --set brains=true --set immigration=false,true --set BRAIN_ACT_THRESHOLD=0.5
+npm run sweep -- --out sweeps/threshold-4x --world 4 --ticks 126000 --set brains=true --set BRAIN_ACT_THRESHOLD=0
+npm run sweep -- --out sweeps/threshold-1x --set brains=true --set BRAIN_ACT_THRESHOLD=0,0.5 --set BRAIN_INIT_WEIGHT=0.2,1
+npm run sweep -- --out sweeps/brains-survival --seeds 1-10 --energy classic --set brains=true --set immigration=false,true --set BRAIN_ACT_THRESHOLD=0,0.5 --set BRAIN_INIT_WEIGHT=1,0.2
+npm run sweep -- --out sweeps/control-4x   --world 4 --set brains=false
+npm run sweep -- --out sweeps/control-1x   --seeds 1-10 --set brains=false
+```
 
 ## Open questions
 
-- Does mate-seeking evolve if cloning is harder (roadmap step 9) or runs are longer?
-- Why don't hunters evolve? Candidate: a random brain gets no reward from chasing until its carnivory gene is already high, and the two have to rise together.
-- Does NEAT's own protection of new structure (fitness sharing within NEAT species) make brains grow?
+1. **Do brains improve?** Compare evolved brains with random ones in the same world.
+2. **Why doesn't pointless killing get selected out?** Raise the price of a failed attack (`FAIL_COST`) and see whether attacks fall and populations survive the start better. That changes the physics, not the organisms.
+3. **Does mate-seeking evolve** if cloning is harder (first by matching the hand-written cloning rule, then roadmap step 9)?
+4. **Why don't hunters evolve?** Possibly because chasing pays nothing until carnivory is already high, so the two must rise together.
+5. **Does NEAT's protection of new structure help networks grow?**

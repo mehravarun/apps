@@ -15,6 +15,7 @@ Measures, per setting (the log has one row per sim-second, LOG_EVERY = 60 ticks)
   species_ever    species that ever existed, averaged over runs
   hunters_W       share of runs with at least one hunter during each window of W sim-minutes
   hunt_success    kills / hunt attempts, over the whole run, pooled over runs
+  sexual_share    sexual births / all births, over the whole run, pooled over runs
   died_*          share of all deaths by cause (starved, eaten, old, genetic)
   load            harmful mutations per organism at the end, averaged over surviving runs
   speed, size, sense, lifespan, carnivory   gene averages at the end, over surviving runs
@@ -55,6 +56,8 @@ def run_metrics(log: pd.DataFrame, window_min: int) -> dict:
         "species_ever": int(last.speciesEver),
         "hunt_attempts": int(log.huntAttempts.sum()),
         "hunt_kills": int(log.huntSuccesses.sum()),
+        "births_sexual": int(log.sexualBirths.sum()),
+        "births_clone": int(log.asexualBirths.sum()),
         "minutes": round(len(log) * SECONDS_PER_ROW / 60, 2),
     }
     for c in CAUSES:
@@ -105,6 +108,8 @@ def summarise(folder: Path, window_min: int = 10) -> tuple[pd.DataFrame, pd.Data
             row[c] = round(present.mean(), 2) if len(present) else float("nan")
         attempts = g.hunt_attempts.sum()
         row["hunt_success"] = round(g.hunt_kills.sum() / attempts, 3) if attempts else float("nan")
+        births = g.births_sexual.sum() + g.births_clone.sum()
+        row["sexual_share"] = round(g.births_sexual.sum() / births, 3) if births else float("nan")
         for c in CAUSES:
             row[f"died_{c}"] = round(deaths[c] / total_deaths, 3) if total_deaths else float("nan")
         for col in ["load"] + GENES + [c for c in BRAIN if c in g.columns]:
@@ -136,7 +141,7 @@ def to_text(summary: pd.DataFrame, axes: list[str]) -> str:
         lambda r: "/".join("-" if pd.isna(r[f"died_{c}"]) else f"{100 * r[f'died_{c}']:.0f}" for c in CAUSES), axis=1)
     varying = [a for a in axes if summary[a].nunique() > 1] or axes[:1]
     cols = varying + ["runs", "extinct", "min_pop", "species_alive", "species_ever"] + \
-        (["hunters by window"] if hunter_cols else []) + ["hunt_success", "deaths s/e/o/g %", "load", "carnivory", "size"] + \
+        (["hunters by window"] if hunter_cols else []) + ["hunt_success", "sexual_share", "deaths s/e/o/g %", "load", "carnivory", "size"] + \
         [c for c in BRAIN if c in summary.columns]
     return show[cols].to_string(index=False)
 
