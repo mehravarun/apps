@@ -431,5 +431,30 @@
    "Use Hint or Undo if you need them.",
    "Complete a chain across the board to win."
   ]
+ },
+ {
+  "slug": "crywolf",
+  "name": "Crywolf",
+  "tagline": "Watch a word get its meaning: an evolution of language simulator with alarm calls, hawks and liars",
+  "meta_description": "Free simulation of how language evolves. Creatures start with meaningless calls, and natural selection decides if one comes to mean hawk. Then release liars.",
+  "category": "Simulation",
+  "keywords": [
+   "evolution of language",
+   "signalling game",
+   "artificial life",
+   "alarm calls",
+   "kin selection",
+   "animal communication",
+   "deception simulation"
+  ],
+  "date": "2026-12-23",
+  "accent": "#ffd23f",
+  "description": "Crywolf is an artificial-life simulation about how a sound comes to mean something. Small creatures live in a meadow with food and hawks. Each can call out three words, ka, mo and ti, and at the start the words are noise: every creature has random habits about what to say and how to react. Those habits are inherited with small errors, and nothing in the rules rewards being understood.\n\nIn some worlds a warning takes hold. One word comes to be said when a hawk is near, neighbours hide when they hear it, and far fewer are caught. In other worlds nobody ever agrees. A live dictionary shows who says each word, for what, and how many hide when they hear it, while a chart tracks how many hawk sightings warn anyone and how many alarms are false.\n\nThen try to break it. Release a group of liars who shout the alarm whenever they find food. Scramble the calls so words carry nothing. Scatter families, so a warning no longer saves the caller's relatives. Change the hawks, the food and the energy a call costs. Every world has a seed, so you can start the same one again. It suits anyone curious about language, evolution, honesty or game theory.",
+  "how_to": [
+   "Let the opening world run and watch the dictionary: one word should start to mean hawk.",
+   "Press Release 80 liars and see whether the word survives.",
+   "Start again with Scatter families or Scramble calls switched on, and compare.",
+   "Press New world to try other seeds; many never find a shared word."
+  ]
  }
 ]

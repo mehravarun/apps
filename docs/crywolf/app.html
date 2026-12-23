@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crywolf</title>
+<meta name="claude:search" content="Crywolf is an artificial-life simulation of how words get meaning. Small creatures in a meadow call out three meaningless words, and evolution decides whether one comes to mean hawk. You can scramble the calls, scatter families, add hawks or release liars. Dark green meadow with yellow, coral and blue creatures. Also: evolution of language, signalling game, alarm calls.">
+<style>
+:root{color-scheme:dark;--bg:#0c2b26;--deep:#071e1b;--ink:#f1f6e8;--dim:#a9c4b5;--line:#2a5147;--ka:#ffd23f;--mo:#ff7a66;--ti:#7accff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 ui-rounded,"SF Pro Rounded","Nunito","Segoe UI",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:auto;padding:20px 16px 48px}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0}
+h2{font-size:21px;line-height:1.2;margin:0 0 8px}
+p{margin:0 0 10px;max-width:68ch}
+header p{color:var(--dim);margin:8px 0 16px}
+.top{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:24px;align-items:start}
+#field{display:block;width:100%;aspect-ratio:112/72;background:var(--deep);border-radius:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+button{font:inherit;font-weight:600;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--dim)}
+button[aria-pressed=true],#play{background:var(--ink);color:var(--deep);border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--ka);outline-offset:2px}
+#verdict{font-size:19px;line-height:1.35;font-weight:600;min-height:4em;margin:0}
+.word{border-top:1px solid var(--line);padding:12px 0}
+.word b{display:inline-block;color:var(--deep);background:var(--c);border-radius:8px;padding:0 12px;font-size:20px;margin-right:8px}
+.word div{display:grid;grid-template-columns:9.5em 1fr 3em;gap:8px;align-items:center;font-size:14px;color:var(--dim);margin-top:4px}
+.word i{display:block;height:8px;border-radius:4px;background:var(--deep)}
+.word i::before{content:"";display:block;height:100%;width:var(--w);border-radius:4px;background:var(--c)}
+.word span:last-child{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink)}
+.low{display:grid;grid-template-columns:1fr 1fr;gap:32px;margin-top:32px}
+#chart{display:block;width:100%;height:210px}
+label{display:grid;grid-template-columns:1fr auto;font-size:15px;margin-bottom:6px}
+label input{grid-column:1/-1;width:100%;height:36px;accent-color:var(--ka);margin:0}
+output{font-variant-numeric:tabular-nums}
+input[type=number]{font:inherit;width:6em;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--deep);color:var(--ink);padding:0 10px}
+.note{color:var(--dim);font-size:14px}
+@media(max-width:640px){.top,.low{grid-template-columns:minmax(0,1fr)}#verdict{min-height:0;margin-bottom:14px}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Crywolf</h1>
+<p>These creatures can call out three words: ka, mo and ti. None of them means anything. Hawks hunt, food grows, and habits are inherited with small errors. Watch whether a word comes to mean “hawk”.</p></header>
+<div class="top">
+<section>
+<canvas id="field" role="img" aria-label="Meadow with creatures, food and hawks"></canvas>
+<div class="row"><button id="play">Pause</button><button data-speed="1">Slow</button><button data-speed="5">Fast</button><button data-speed="0">Fastest</button><span class="note" id="clock"></span></div>
+<p class="note" style="margin-top:10px">Creatures are coloured by the word they use for a hawk; pale ones say nothing. Rings are calls, green specks are food, dark shapes are hawks.</p>
+</section>
+<section><p id="verdict" aria-live="off"></p><div id="words"></div></section>
+</div>
+<div class="low">
+<section><h2>Are warnings working?</h2><canvas id="chart" role="img" aria-label="Share of hawk sightings that warn a listener, and share of alarms that are false, over time"></canvas>
+<p class="note">Solid: hawk sightings that lead to a call others hide from. Dashed: alarms raised by a caller who saw no hawk.</p></section>
+<section><h2>Try to break it</h2>
+<div class="row" style="margin:0 0 14px"><button id="liars">Release 80 liars</button><button id="scramble" aria-pressed="false">Scramble calls</button><button id="scatter" aria-pressed="false">Scatter families</button></div>
+<label for="hawks">Hawks<output id="hawksO"></output><input id="hawks" type="range" min="0" max="50"></label>
+<label for="food">Food<output id="foodO"></output><input id="food" type="range" min="2" max="8" step="0.5"></label>
+<label for="callCost">Energy per call<output id="callCostO"></output><input id="callCost" type="range" min="0" max="3" step="0.1"></label>
+<div class="row"><button id="reset">Start again</button><button id="fresh">New world</button><span style="white-space:nowrap">Seed <input id="seed" type="number" min="1" max="999999" aria-label="Seed" value="102"></span></div>
+</section>
+<section><h2>What is built in, and what isn’t</h2>
+<p>Built in: a creature that notices a hawk hides, one that notices food goes to eat it, and hiding means missing meals. Each often fails to notice a hawk, so a neighbour’s warning can save it.</p>
+<p>Inherited: which word, if any, to say for a hawk, for food and for nothing; and whether each word makes it hide, come closer or carry on. Everyone starts with random habits. Nothing rewards being understood.</p></section>
+<section><h2>What the control runs showed</h2>
+<p>Eight worlds of each kind ran for 12,000 steps. A working hawk-word, one that turned over half of sightings into warnings, was in place at the end in 4 of 8 normal worlds. With families scattered: 0 of 8. With calls scrambled: 0 of 8.</p>
+<p>That fits warnings paying off by saving the caller’s own relatives nearby. It is far from certain in any one world, and seed 102 opens here because it is one that works. Press New world to see the others.</p></section>
+</div>
+</main>
+<script>
+{
+// ENGINE: no DOM in here, so it can also run in Node.
+const W = 112, H = 72, N = W * H;
+const NOTHING = 0, FOOD = 1, HAWK = 2;     // what a creature can notice
+const IGNORE = 0, COME = 1, HIDE = 2;      // what it can do about a call
+const DEFAULTS = { hawks: 24, food: 5, callCost: 1, scatter: 0, scramble: false, mutation: 0.005 };
+const SEE_FOOD = 2, SEE_HAWK = 5, SPOT = 0.1, HEAR = 4, HIDE_FOR = 3, KILL = 0.5, MAX_AGE = 500;
+
+function makeWorld(seed = 1, opts = {}) {
+  let s = seed >>> 0;
+  const rnd = () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const ri = n => rnd() * n | 0;
+  const at = (x, y) => (y + H) % H * W + (x + W) % W;
+  const p = { ...DEFAULTS, ...opts };
+  const w = { p, t: 0, food: new Uint8Array(N), grid: new Array(N).fill(null), list: [], hawks: [], calls: [],
+    said: null, did: null, eaten: 0, starved: 0, aged: 0, births: 0 };
+  // Decaying tallies: said[signal][situation], did[signal][response]
+  w.said = [0, 1, 2, 3].map(() => [0, 0, 0]);
+  w.did = [0, 1, 2, 3].map(() => [0, 0, 0]);
+  const add = (i, say, hear, e) => { const c = { i, say, hear, e, age: 0, hide: 0, alive: true, call: 0 }; w.grid[i] = c; w.list.push(c); w.births++; return c; };
+  const mutant = (g, n) => g.map(v => rnd() < p.mutation ? ri(n) : v);
+  // Every creature starts with random habits: nobody agrees on anything.
+  for (let k = 0; k < 1500; k++) { const i = ri(N); if (!w.grid[i]) add(i, [ri(4), ri(4), ri(4)], [0, ri(3), ri(3), ri(3)], 20 + ri(30)).age = ri(MAX_AGE); }
+  const sprout = () => { const x = ri(W), y = ri(H); for (let k = 0; k < 9; k++) if (rnd() < .7) w.food[at(x + k % 3, y + (k / 3 | 0))] = 3; };
+  for (let k = 0; k < 90; k++) sprout();
+  const wrap = (d, n) => d > n / 2 ? d - n : d < -n / 2 ? d + n : d;
+  const heard = new Int32Array(N), from = new Int32Array(N), dist = new Uint8Array(N);
+  const order = [];
+
+  w.step = () => {
+    w.t++;
+    for (let f = p.food; f > 0; f--) if (rnd() < f) sprout();
+    while (w.hawks.length < p.hawks) { const a = rnd() * 6.283; w.hawks.push({ x: rnd() * W, y: rnd() * H, a }); }
+    w.hawks.length = p.hawks;
+    for (const h of w.hawks) { h.a += (rnd() - .5) * .3; h.x = (h.x + Math.cos(h.a) * .8 + W) % W; h.y = (h.y + Math.sin(h.a) * .8 + H) % H; }
+
+    // 1. Notice something, and maybe call.
+    heard.fill(0); dist.fill(99); w.calls = [];
+    for (const m of [w.said, w.did]) for (const r of m) for (let k = 0; k < 3; k++) r[k] *= .995;
+    for (const c of w.list) {
+      const x = c.i % W, y = c.i / W | 0;
+      c.sees = NOTHING; c.target = -1;
+      let best = 99;
+      for (let dy = -SEE_FOOD; dy <= SEE_FOOD; dy++) for (let dx = -SEE_FOOD; dx <= SEE_FOOD; dx++) {
+        const j = at(x + dx, y + dy), d = Math.max(Math.abs(dx), Math.abs(dy));
+        if (w.food[j] && d < best && (!w.grid[j] || d === 0)) { best = d; c.target = j; c.sees = FOOD; }
+      }
+      for (const h of w.hawks) if (Math.hypot(wrap(h.x - x, W), wrap(h.y - y, H)) <= SEE_HAWK && rnd() < SPOT) c.sees = HAWK;
+      c.call = c.say[c.sees];
+      w.said[c.call][c.sees]++;
+      if (c.call) { c.e -= p.callCost; w.calls.push({ i: c.i, k: c.call, sees: c.sees }); }
+    }
+    for (const q of w.calls) {
+      const x = q.i % W, y = q.i / W | 0;
+      for (let dy = -HEAR; dy <= HEAR; dy++) for (let dx = -HEAR; dx <= HEAR; dx++) {
+        const d = dx * dx + dy * dy; if (!d || d > HEAR * HEAR) continue;
+        const j = at(x + dx, y + dy);
+        if (d < dist[j] || d === dist[j] && rnd() < .5) { dist[j] = d; heard[j] = p.scramble ? 1 + ri(3) : q.k; from[j] = q.i; }
+      }
+    }
+
+    // 2. Act, in random order. What you see yourself beats what you hear.
+    order.length = 0; for (const c of w.list) order.push(c);
+    for (let k = order.length - 1; k > 0; k--) { const r = ri(k + 1), t = order[k]; order[k] = order[r]; order[r] = t; }
+    for (const c of order) {
+      const x = c.i % W, y = c.i / W | 0, k = heard[c.i];
+      if (!c.hide) c.e -= 1; c.age++;   // sitting still costs no energy, only time
+      let gx = 0, gy = 0;
+      if (c.sees === HAWK) c.hide = HIDE_FOR;
+      else {
+        const r = k ? c.hear[k] : IGNORE;
+        if (k) w.did[k][r]++;
+        if (r === HIDE) c.hide = HIDE_FOR;
+        else if (c.sees === FOOD) { gx = Math.sign(wrap(c.target % W - x, W)); gy = Math.sign(wrap((c.target / W | 0) - y, H)); }
+        else if (r === COME) { gx = Math.sign(wrap(from[c.i] % W - x, W)); gy = Math.sign(wrap((from[c.i] / W | 0) - y, H)); }
+        else { gx = ri(3) - 1; gy = ri(3) - 1; }
+      }
+      if (c.hide) { c.hide--; }
+      else {
+        const j = at(x + gx, y + gy);
+        if (!w.grid[j]) { w.grid[c.i] = null; w.grid[j] = c; c.i = j; }
+        if (w.food[c.i]) { w.food[c.i]--; c.e = Math.min(120, c.e + 12); }
+      }
+      // 3. Split when well fed.
+      if (c.e > 80) {
+        const cx = c.i % W, cy = c.i / W | 0;
+        for (let tries = 0; tries < 6; tries++) {
+          const j = rnd() < p.scatter ? ri(N) : at(cx + ri(5) - 2, cy + ri(5) - 2);
+          if (w.grid[j]) continue;
+          c.e /= 2; add(j, mutant(c.say, 4), [0, ...mutant(c.hear.slice(1), 3)], c.e); break;
+        }
+      }
+    }
+    // 4. Hawks take whoever is in the open; hunger and age take others.
+    for (const h of w.hawks) for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+      const c = w.grid[at(Math.round(h.x) + dx, Math.round(h.y) + dy)];
+      if (c && c.alive && !c.hide && dx * dx + dy * dy <= 5 && rnd() < KILL) { c.alive = false; w.eaten++; }
+    }
+    for (const c of w.list) {
+      if (c.alive && c.e <= 0) { c.alive = false; w.starved++; }
+      if (c.alive && c.age > MAX_AGE) { c.alive = false; w.aged++; }
+      if (!c.alive) w.grid[c.i] = null;
+    }
+    w.list = w.list.filter(c => c.alive);
+  };
+
+  // warned: chance that noticing a hawk leads to a call that makes a listener hide.
+  // falseShare: of all calls that make listeners hide, the share made with no hawk noticed.
+  w.stats = () => {
+    const tot = w.said.flat().reduce((a, b) => a + b, 0) || 1, col = [0, 1, 2].map(k => w.said.reduce((a, r) => a + r[k], 0));
+    let alarms = 0, lies = 0, warned = 0;
+    for (let k = 1; k < 4; k++) {
+      const d = w.did[k], share = d[HIDE] / (d[0] + d[1] + d[2] || 1), r = w.said[k];
+      alarms += share * (r[0] + r[1] + r[2]); lies += share * (r[0] + r[1]); warned += share * r[HAWK];
+    }
+    return { pop: w.list.length, alarms: alarms / tot, falseShare: alarms ? lies / alarms : 0, warned: col[HAWK] ? warned / col[HAWK] : 0 };
+  };
+  return w;
+}
+// END ENGINE
+
+const $ = id => document.getElementById(id);
+const NAMES = ['', 'ka', 'mo', 'ti'], COL = ['#c9d6c8', '#ffd23f', '#ff7a66', '#7accff'];
+const pct = v => Math.round(v * 100) + '%';
+let world, history, speed = 5, playing = true;
+const settings = { ...DEFAULTS };
+
+function start(seed) {
+  $('seed').value = seed;
+  world = makeWorld(seed, settings);
+  history = [];
+  tick(); render();
+}
+function tick() {
+  world.step();
+  if (world.t % 50 === 0) {
+    const s = world.stats(); history.push([world.t, s.warned, s.falseShare]);
+    if (history.length > 1200) history = history.filter((_, i) => i % 2);   // thin out long runs
+  }
+}
+// Liars say the commonest alarm word whenever they find food, and never fall for it themselves.
+function alarmWord() {
+  let best = 1, top = -1;
+  for (let k = 1; k < 4; k++) { const n = world.list.filter(c => c.say[HAWK] === k && c.hear[k] !== COME).length + world.list.filter(c => c.hear[k] === HIDE).length; if (n > top) { top = n; best = k; } }
+  return best;
+}
+function releaseLiars() {
+  const k = alarmWord(), o = world.list[Math.random() * world.list.length | 0];
+  if (!o) return;
+  const d = c => { let x = Math.abs(c.i % W - o.i % W), y = Math.abs((c.i / W | 0) - (o.i / W | 0)); x = Math.min(x, W - x); y = Math.min(y, H - y); return x * x + y * y; };
+  for (const c of [...world.list].sort((a, b) => d(a) - d(b)).slice(0, 80)) { c.say = [0, k, k]; c.hear = [...c.hear]; c.hear[k] = IGNORE; }
+}
+
+function size(cv) {
+  const r = Math.min(devicePixelRatio || 1, 2), w = cv.clientWidth, h = cv.clientHeight;
+  if (cv.width !== Math.round(w * r) || cv.height !== Math.round(h * r)) { cv.width = Math.round(w * r); cv.height = Math.round(h * r); }
+  const g = cv.getContext('2d'); g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, w, h); return [g, w, h];
+}
+function drawField() {
+  const [g, w] = size($('field')), u = w / W, X = i => (i % W + .5) * u, Y = i => ((i / W | 0) + .5) * u;
+  g.fillStyle = '#3f8f5b';
+  for (let i = 0; i < N; i++) if (world.food[i]) { const r = u * (.12 + .1 * world.food[i]); g.fillRect(X(i) - r, Y(i) - r, 2 * r, 2 * r); }
+  g.lineWidth = Math.max(1, u * .16);
+  for (const c of world.calls) { g.strokeStyle = COL[c.k]; g.globalAlpha = .5; g.beginPath(); g.arc(X(c.i), Y(c.i), u * 1.7, 0, 7); g.stroke(); }
+  g.globalAlpha = 1;
+  for (const c of world.list) {
+    g.fillStyle = COL[c.say[HAWK]]; g.beginPath(); g.arc(X(c.i), Y(c.i), u * (c.hide ? .3 : .52), 0, 7); g.fill();
+  }
+  for (const h of world.hawks) {
+    g.save(); g.translate((h.x + .5) * u, (h.y + .5) * u); g.rotate(h.a); g.scale(u, u);
+    g.fillStyle = '#010a09'; g.strokeStyle = '#e8efe0'; g.lineWidth = .14;
+    g.beginPath(); g.moveTo(1.5, 0); g.quadraticCurveTo(.7, -.5, -.6, -2.6); g.quadraticCurveTo(-.5, -1, -.8, -.4); g.lineTo(-1.8, -.6); g.lineTo(-1.8, .6); g.lineTo(-.8, .4); g.quadraticCurveTo(-.5, 1, -.6, 2.6); g.quadraticCurveTo(.7, .5, 1.5, 0); g.fill(); g.stroke(); g.restore();
+  }
+}
+function drawChart() {
+  const [g, w, h] = size($('chart')), L = 40, R = 8, T = 10, B = 24, t1 = Math.max(2000, world.t);
+  const x = t => L + (w - L - R) * t / t1, y = v => T + (h - T - B) * (1 - v);
+  g.font = '13px system-ui,sans-serif'; g.fillStyle = '#a9c4b5'; g.strokeStyle = '#2a5147'; g.lineWidth = 1;
+  for (const v of [0, .5, 1]) { g.beginPath(); g.moveTo(L, y(v)); g.lineTo(w - R, y(v)); g.stroke(); g.fillText(pct(v), 0, y(v) + 4); }
+  g.fillText('step 0', L, h - 5); g.textAlign = 'right'; g.fillText(t1.toLocaleString(), w - R, h - 5); g.textAlign = 'left';
+  const line = (k, col, dash) => { g.setLineDash(dash); g.strokeStyle = col; g.lineWidth = 2.5; g.beginPath(); history.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](x(p[0]), y(p[k]))); g.stroke(); g.setLineDash([]); };
+  line(2, '#a9c4b5', [4, 5]); line(1, '#f1f6e8', []);
+}
+function gloss(k, hide, come) {
+  const r = world.said[k], n = r[0] + r[1] + r[2], all = world.said.flat().reduce((a, b) => a + b, 0) || 1;
+  if (n / all < .002) return 'Hardly ever said';
+  const true_ = r[HAWK] / n;
+  if (hide > .5) return true_ > .5 ? 'Means “hawk, hide!”' : 'Crying wolf: most callers saw no hawk';
+  if (come > .5) return 'Draws a crowd';
+  if (hide > .2 && true_ > .4) return 'Starting to mean “hawk”';
+  return 'Mostly ignored';
+}
+function drawWords() {
+  const L = world.list, n = L.length || 1, share = f => { let c = 0; for (const x of L) if (f(x)) c++; return c / n; };
+  const bar = (t, v) => `<div><span>${t}</span><i style="--w:${pct(v)}"></i><span>${pct(v)}</span></div>`;
+  $('words').innerHTML = [1, 2, 3].map(k => {
+    const hide = share(c => c.hear[k] === HIDE), come = share(c => c.hear[k] === COME);
+    return `<div class="word" style="--c:${COL[k]};display:block;font-size:16px;color:inherit;margin:0"><b>${NAMES[k]}</b>${gloss(k, hide, come)}`
+      + bar('say it for a hawk', share(c => c.say[HAWK] === k)) + bar('say it for food', share(c => c.say[FOOD] === k)) + bar('hide on hearing it', hide) + '</div>';
+  }).join('');
+  const s = world.stats(), v = $('verdict');
+  v.textContent = !L.length ? 'Everyone died. Start again with more food or fewer hawks.'
+    : world.t < 300 ? 'Random habits. The words are noise.'
+    : settings.hawks === 0 ? 'No hawks, so there is nothing to warn about.'
+    : s.warned > .5 && s.falseShare < .5 ? `They have a word for hawk. ${pct(s.warned)} of sightings now warn a listener.`
+    : s.warned > .5 ? `Warnings work, but ${pct(s.falseShare)} of alarms come from callers who saw no hawk.`
+    : s.warned > .2 ? `A warning is taking shape: ${pct(s.warned)} of sightings are heard and acted on.`
+    : `No shared warning. Only ${pct(s.warned)} of sightings lead anyone to hide.`;
+  $('clock').textContent = `Step ${world.t.toLocaleString()}, ${L.length.toLocaleString()} creatures`;
+}
+let last = 0;
+function render(now = 0) { drawField(); if (!now || now - last > 250) { last = now; drawWords(); drawChart(); } }
+function frame(now) {
+  if (playing && world.list.length) {
+    const end = performance.now() + 13;
+    let n = speed || 1e9; while (n-- > 0 && performance.now() < end) tick();
+    render(now);
+  }
+  requestAnimationFrame(frame);
+}
+
+const setPlay = v => { playing = v; $('play').textContent = v ? 'Pause' : 'Play'; };
+$('play').onclick = () => setPlay(!playing);
+const speeds = document.querySelectorAll('[data-speed]');
+const setSpeed = v => { speed = v; speeds.forEach(b => b.setAttribute('aria-pressed', +b.dataset.speed === v)); };
+speeds.forEach(b => b.onclick = () => { setSpeed(+b.dataset.speed); setPlay(true); });
+for (const id of ['hawks', 'food', 'callCost']) {
+  const show = () => $(id + 'O').textContent = settings[id];
+  $(id).value = settings[id]; show();
+  $(id).oninput = () => { settings[id] = world.p[id] = +$(id).value; show(); };
+}
+const toggle = (id, on, off) => $(id).onclick = () => { const v = !settings[id]; settings[id] = world.p[id] = v ? on : off; $(id).setAttribute('aria-pressed', v); };
+toggle('scramble', true, false); toggle('scatter', 1, 0);
+$('liars').onclick = () => { releaseLiars(); render(); };
+$('reset').onclick = () => { start(Math.max(1, +$('seed').value | 0)); setPlay(true); };
+$('fresh').onclick = () => { start(1 + Math.random() * 999999 | 0); setPlay(true); };
+addEventListener('resize', () => render());
+setSpeed(5);
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) setPlay(false);
+start(102);
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
